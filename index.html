@@ -301,7 +301,7 @@ public class QuizHarness {
         Files.write(f.toPath(), src.getBytes(StandardCharsets.UTF_8));
         StringWriter sw = new StringWriter();
         int rc = com.sun.tools.javac.Main.compile(new String[] {
-            "-d", dir, "-encoding", "UTF-8", "-Xlint:none", "-Xmaxerrs", "5", f.getPath() },
+            "-d", dir, "-g", "-encoding", "UTF-8", "-Xlint:none", "-Xmaxerrs", "5", f.getPath() },
             new PrintWriter(sw, true));
         out.append(sw.toString().replace(f.getAbsolutePath(), "Main.java").replace(f.getPath(), "Main.java"));
         return rc == 0 ? "OK" : "ERROR";
@@ -336,6 +336,7 @@ public class QuizHarness {
             } catch (InvocationTargetException e) {
                 Throwable c = e.getCause();
                 if (c instanceof TooMuch) st[0] = "LIMIT";
+                else if (c.getClass().getName().equals("QuizLoopLimit")) st[0] = "TIMEOUT";
                 else if (c instanceof ThreadDeath) st[0] = "TIMEOUT";
                 else { st[0] = "EXCEPTION"; describe(c, err); }
             } catch (TooMuch e) {
@@ -373,7 +374,8 @@ public class QuizHarness {
         err.append("Exception in thread \"main\" ").append(c.toString());
         for (StackTraceElement s : c.getStackTrace())
             if (s.getClassName().equals("Main") || s.getClassName().startsWith("Main$"))
-                err.append("\n\tat ").append(s.toString());
+                err.append("\n\tat ").append(s.getClassName()).append(".").append(s.getMethodName())
+                   .append(s.getLineNumber() >= 0 ? "(Main.java:" + s.getLineNumber() + ")" : "");
     }
 }
 </script>
@@ -461,14 +463,22 @@ async function readFile(path) {
 }
 
 // Compiles and runs one program. Returns {stage, status, output, error}.
+// Step 1 compiles the student's code exactly as written, so compiler messages match their IDE.
+// Step 2 compiles a copy with a "loop guard" added to each loop, then runs that copy.
+// The guard stops any loop after a few seconds, because an endless loop would freeze the page.
 function runJava(source) {
   return enqueue(async () => {
-    const dir = '/files/cj/s' + Date.now() + '_' + (Java.n++);
-    await cheerpjRunMain('QuizHarness', '/files/', 'compile', dir, dir + '/compile.txt', source);
-    const c = await readFile(dir + '/compile.txt');
-    const cStatus = c.slice(0, c.indexOf('\n'));
-    const cText = c.slice(c.indexOf('\n') + 1);
-    if (cStatus !== 'OK') return { stage: 'compile', status: cStatus, output: '', error: cText.trim() };
+    const compile = async code => {
+      const dir = '/files/cj/s' + Date.now() + '_' + (Java.n++);
+      await cheerpjRunMain('QuizHarness', '/files/', 'compile', dir, dir + '/compile.txt', code);
+      const c = await readFile(dir + '/compile.txt');
+      return { dir, status: c.slice(0, c.indexOf('\n')), text: c.slice(c.indexOf('\n') + 1) };
+    };
+    const first = await compile(source);
+    if (first.status !== 'OK') return { stage: 'compile', status: first.status, output: '', error: first.text.trim() };
+    const guarded = await compile(addLoopGuards(source));
+    const dir = guarded.status === 'OK' ? guarded.dir : first.dir;   // rare: guarded copy fails, so run the original
+    if (guarded.status !== 'OK') console.warn('Loop guard could not be added:', guarded.text);
     await cheerpjRunMain('QuizHarness', '/files/', 'run', dir, dir + '/run.txt', String(RUN_LIMIT_MS));
     const r = await readFile(dir + '/run.txt');
     const rStatus = r.slice(0, r.indexOf('\n'));
@@ -480,6 +490,67 @@ function runJava(source) {
       error: cut < 0 ? '' : body.slice(cut + 1)
     };
   });
+}
+
+// Adds "QuizLoopGuard.ok() &&" to the condition of every for and while loop,
+// without adding lines, so line numbers stay the same.
+function addLoopGuards(src) {
+  let out = '', i = 0;
+  const n = src.length;
+  // Skips a comment, String or char starting at j; returns the index after it (or j if none).
+  const skip = j => {
+    if (src.startsWith('//', j)) { const e = src.indexOf('\n', j); return e < 0 ? n : e; }
+    if (src.startsWith('/*', j)) { const e = src.indexOf('*/', j + 2); return e < 0 ? n : e + 2; }
+    if (src[j] === '"' || src[j] === "'") {
+      const q = src[j]; let k = j + 1;
+      while (k < n && src[k] !== q && src[k] !== '\n') k += src[k] === '\\' ? 2 : 1;
+      return k + 1;
+    }
+    return j;
+  };
+  while (i < n) {
+    const s2 = skip(i);
+    if (s2 !== i) { out += src.slice(i, s2); i = s2; continue; }
+    const m = /^(for|while)\s*\(/.exec(src.slice(i, i + 12));
+    const wordStart = i === 0 || !/[A-Za-z0-9_$.]/.test(src[i - 1]);
+    if (!m || !wordStart) { out += src[i++]; continue; }
+    // Find the matching ")" and the top-level ";" positions inside the header.
+    const open = i + m[0].length - 1;
+    let depth = 0, k = open, semis = [];
+    while (k < n) {
+      const s3 = skip(k);
+      if (s3 !== k) { k = s3; continue; }
+      const ch = src[k];
+      if (ch === '(') depth++;
+      else if (ch === ')') { depth--; if (depth === 0) break; }
+      else if (ch === ';' && depth === 1) semis.push(k);
+      k++;
+    }
+    if (k >= n) { out += src.slice(i); break; }
+    const header = src.slice(open + 1, k);
+    const guard = c => c.trim() ? `QuizLoopGuard.ok() && (${c})` : 'QuizLoopGuard.ok()';
+    if (m[1] === 'while') {
+      out += src.slice(i, open + 1) + guard(header) + ')';
+    } else if (semis.length === 2) {
+      const a = semis[0] - open - 1, b = semis[1] - open - 1;
+      out += src.slice(i, open + 1) + header.slice(0, a + 1) + ' ' + guard(header.slice(a + 1, b)) + header.slice(b) + ')';
+    } else {
+      out += src.slice(i, k + 1);   // a for-each loop always ends on its own
+    }
+    i = k + 1;
+  }
+  return out + `
+class QuizLoopGuard {
+    static final long START = System.currentTimeMillis();
+    static long count = 0;
+    static boolean ok() {
+        count++;
+        if ((count & 1023) == 0 && System.currentTimeMillis() - START > ${RUN_LIMIT_MS}) throw new QuizLoopLimit();
+        return true;
+    }
+}
+class QuizLoopLimit extends Error {}
+`;
 }
 
 async function startJava() {
@@ -514,6 +585,7 @@ async function startJava() {
     Java.state = 'fail';
     Java.problem = String(e && e.message || e);
     setPill('fail', 'Java: unavailable');
+    $('javaPill').title = Java.problem;
     resolveReady(false);
   } finally {
     clearTimeout(slow);
@@ -527,14 +599,17 @@ function consoleHTML(res) {
     return `<span class="note">Compiler (javac) found a problem:</span>\n<span class="err">${esc(res.error)}</span>`;
   }
   let h = res.output ? esc(res.output) : '<span class="note">(nothing was printed)</span>';
-  if (res.status === 'EXCEPTION') h += `\n<span class="err">${esc(res.error)}</span>`;
+  if (res.status === 'EXCEPTION') {
+    h += `\n<span class="err">${esc(res.error)}</span>`;
+    if (!/Main\.java:\d/.test(res.error)) h += `\n<span class="note">(Java in the browser can't show the line number. Check lines that use charAt, substring or division.)</span>`;
+  }
   if (res.status === 'TIMEOUT') h += `\n<span class="err">Stopped after ${RUN_LIMIT_MS / 1000} seconds. Is there an endless loop? Check the loop's condition and update.</span>`;
   if (res.status === 'LIMIT') h += `\n<span class="err">Stopped: the program printed too much. Is there an endless loop? Check the loop's condition and update.</span>`;
   if (res.status === 'INTERNAL') h += `\n<span class="err">The Java helper had a problem: ${esc(res.error)}</span>`;
   return h;
 }
 
-const JAVA_DOWN = 'Java could not load on this device. It needs internet, and your school\'s web filter must allow cjrtnc.leaningtech.com. Tracing questions still work.';
+const javaDown = () => 'Java could not load on this device. It needs internet, and your school\'s web filter must allow cjrtnc.leaningtech.com. Tracing questions still work.' + (Java.problem ? ' (Details: ' + Java.problem + ')' : '');
 
 /* ======================================================================
    SCREENS
@@ -743,12 +818,12 @@ function showFeedback(q, a, given) {
 // Compiles and runs code, showing the result in a console box. Returns the result, or null if Java is unavailable.
 async function runInto(code, box, isTrace) {
   box.className = 'console';
-  if (Java.state === 'fail') { box.innerHTML = `<span class="err">${esc(JAVA_DOWN)}</span>`; return null; }
+  if (Java.state === 'fail') { box.innerHTML = `<span class="err">${esc(javaDown())}</span>`; return null; }
   box.innerHTML = Java.state === 'loading'
     ? '<span class="note">Waiting for Java to finish loading…</span>'
     : '<span class="note">Compiling and running…</span>';
   const ok = await Java.ready;
-  if (!ok) { box.innerHTML = `<span class="err">${esc(JAVA_DOWN)}</span>`; return null; }
+  if (!ok) { box.innerHTML = `<span class="err">${esc(javaDown())}</span>`; return null; }
   box.innerHTML = '<span class="note">Compiling and running…</span>';
   try {
     const res = await runJava(code);
