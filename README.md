@@ -20,7 +20,7 @@ Students trace loop code and predict what it prints. They also write their own l
   - one try per problem, then a score screen by topic
   - a **See results** button on every problem once the check-in is finished
   - **Download results (PDF)**: the score and check-in code, plus each missed problem with the student's answer and lines for writing a fix
-- **Teacher answer key:** use the link at the bottom of the page and type in a student's check-in code (like `F-K3J9QZ`) to see that student's exact problems with the answers. You can print the key. Students see their code only after they finish. Anyone who has a code can open its key, though, so keep codes from a class to yourself until everyone is done.
+- **Teacher answer key:** use the link at the bottom of the page and type in a student's check-in code (like `F-K3J9QZ`) to see that student's exact problems with the answers. You can print the key. A teacher passcode is required. Students see their code only after they finish.
 - **Class mode:** large text for the projector
 - Progress is saved on the student's own device, and a Start over button erases it
 
