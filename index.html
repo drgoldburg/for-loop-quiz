@@ -1387,6 +1387,19 @@ async function downloadResults(all, right) {
 
 
 /* ---------- teacher answer key ---------- */
+// The teacher passcode is the computer's current time as digits (9:35 is 935),
+// or the next minute, in case the clock just turned over. 24-hour time also works.
+let teacherUnlocked = false;
+function passcodeOk(typed) {
+  const t = String(typed || '').trim();
+  return [0, 1].some(extra => {
+    const d = new Date(Date.now() + extra * 60000);
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const h24 = d.getHours(), h12 = h24 % 12 || 12;
+    return t === `${h12}${mm}` || t === `${h24}${mm}` || t === `${String(h24).padStart(2, '0')}${mm}`;
+  });
+}
+
 // Rebuilds a student's check-in from its code and shows every answer.
 function showTeacher(prefill) {
   app.innerHTML = `
@@ -1396,13 +1409,20 @@ function showTeacher(prefill) {
     <form id="keyForm" class="row noprint" style="margin-top:14px">
       <label class="lbl" for="keyCode" style="margin:0">Check-in code</label>
       <input id="keyCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="F-K3J9QZ" value="${esc(prefill || '')}">
+      ${teacherUnlocked ? '' : `<label class="lbl" for="keyPass" style="margin:0">Teacher passcode</label>
+      <input id="keyPass" type="password" inputmode="numeric" autocomplete="off" maxlength="4">`}
       <button class="main" type="submit">Show answers</button>
       <button type="button" id="keyBack">Back to the quiz</button>
     </form>
-    <p class="small noprint" id="keyMsg" style="margin-top:8px">Students see their code only after they finish, on the results screen and on the PDF. Anyone who knows a code can open this page, so keep codes from the current class to yourself until everyone is done.</p>
+    <p class="small noprint" id="keyMsg" style="margin-top:8px">Students see their code only after they finish, on the results screen and on the PDF.</p>
     <div id="keyOut"></div>
   </section>`;
   const show = () => {
+    if (!teacherUnlocked) {
+      if (!passcodeOk($('keyPass').value)) { $('keyMsg').textContent = 'The code or passcode doesn\'t match. Check both and try again.'; $('keyOut').innerHTML = ''; return; }
+      teacherUnlocked = true;   // stays unlocked until the page is reloaded
+      $('keyPass').previousElementSibling.remove(); $('keyPass').remove();
+    }
     const code = parseCheckinCode($('keyCode').value);
     if (!code) { $('keyMsg').textContent = 'That doesn\'t look like a check-in code. It starts with F- or S-, like F-K3J9QZ.'; $('keyOut').innerHTML = ''; return; }
     $('keyCode').value = code;
@@ -1425,12 +1445,13 @@ function showTeacher(prefill) {
   };
   $('keyForm').onsubmit = e => { e.preventDefault(); show(); };
   $('keyBack').onclick = () => { history.replaceState(null, '', location.pathname + location.search); showStart(); };
-  if (prefill) show(); else $('keyCode').focus();
+  $('keyCode').focus();
 }
 $('teacherLink').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#answer-key'); showTeacher(); };
 
 /* ---------- start ---------- */
 if (location.hash === '#answer-key') showTeacher(); else showStart();
+window.addEventListener('hashchange', () => { if (location.hash === '#answer-key') showTeacher(); });
 startJava();
 }
 </script>
