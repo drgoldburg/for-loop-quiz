@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Java for-loop quiz</title>
-<meta name="claude:search" content="A practice quiz for AP Computer Science A students on Java for loops. Students trace loop code and predict its output, then write their own loops and run them with a real Java compiler in the browser. It looks like a code editor, with dark code panels, a practice mode with hints and a one-try check-in mode with a score screen.">
+<meta name="claude:search" content="A practice quiz for AP Computer Science A on Java for loops. Students trace loop code and predict its output, then write their own loops and run them with a real Java compiler in the browser. Practice mode gives endless new problems labeled by type, with hints; Check-in mode gives 14 problems with fresh numbers for each student and a score screen. It looks like a code editor with dark code panels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
@@ -87,6 +87,9 @@ pre.code{background:var(--code-bg);color:var(--code-ink);font:15px/1.6 var(--mon
 .progress b{flex:1;height:8px;border-radius:4px;background:var(--line)}
 .progress b.done{background:var(--ink)}.progress b.right{background:#18a957}.progress b.wrong{background:#d33a2c}.progress b.now{outline:2px solid #2f7dff;outline-offset:1px}
 .meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--soft);font-size:14px;margin-bottom:14px}
+.pbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:18px 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.meta .ptype{color:var(--ink);font-size:16px}
 .meta .tag{background:var(--mint);color:#111;padding:2px 10px;border-radius:99px;font-weight:600}
 .qgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:40px}
 .prompt{font-size:18px;margin-bottom:12px}
@@ -153,97 +156,219 @@ body.classmode button{min-height:54px;font-size:20px}
 </header>
 
 <main id="app"></main>
+<footer class="wrap small" style="padding-block:24px;border-top:1px solid var(--line);margin-top:24px">Real Java in your browser by CheerpJ Community Edition, free for personal and non-business use.</footer>
 <div id="cj-display" aria-hidden="true"></div>
 
-<!--
-  ======================================================================
-  THE QUESTIONS
-  Each question has:
-    id, topic, kind ("trace" or "write"), prompt, hint
-    trace questions: code (the full program) and expected (its real output)
-    write questions: starter (code students start from), ref (a model answer)
-                     and expected (the real output of ref)
-  Every "expected" was produced by running the code with real Java.
-  ======================================================================
--->
-<script id="qdata" type="application/json">
-[
- {"id":"b1","topic":"Loop basics","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 10; i > 0; i -= 3) {\n            System.out.println(i);\n        }\n    }\n}",
-  "expected":"10\n7\n4\n1",
-  "hint":"Write down i before each check. After 1, subtracting 3 gives -2, and -2 > 0 is false."},
- {"id":"b2","topic":"Loop basics","kind":"trace",
-  "prompt":"What does this program print? Watch the boundary.",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 12; i += 4) {\n            System.out.println(i);\n        }\n    }\n}",
-  "expected":"0\n4\n8",
-  "hint":"When i reaches 12, is 12 < 12 true? The loop stops before printing it."},
- {"id":"b3","topic":"Loop basics","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 3; i <= 9; i++) {\n            count++;\n        }\n        System.out.println(count);\n    }\n}",
-  "expected":"7",
-  "hint":"Count from 3 up to 9, including both ends. That's 9 - 3 + 1 numbers."},
- {"id":"b4","topic":"Loop basics","kind":"write",
-  "prompt":"Use a for loop to print the even numbers from 2 to 20, including 20, one per line.",
-  "starter":"public class Main {\n    public static void main(String[] args) {\n        // Write your for loop here\n\n    }\n}",
-  "ref":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 2; i <= 20; i += 2) {\n            System.out.println(i);\n        }\n    }\n}",
-  "expected":"2\n4\n6\n8\n10\n12\n14\n16\n18\n20",
-  "hint":"Start at 2, keep going while i <= 20, and add 2 each time."},
- {"id":"a1","topic":"Accumulators","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 4; i++) {\n            sum += i * i;\n        }\n        System.out.println(sum);\n    }\n}",
-  "expected":"30",
-  "hint":"Add up 1×1, 2×2, 3×3 and 4×4."},
- {"id":"a2","topic":"Accumulators","kind":"trace",
-  "prompt":"What does this program print? Track max in a table.",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        int max = 0;\n        for (int i = 1; i <= 6; i++) {\n            int v = (i * 7) % 10;\n            if (v > max) {\n                max = v;\n            }\n        }\n        System.out.println(max);\n    }\n}",
-  "expected":"8",
-  "hint":"v takes the values 7, 4, 1, 8, 5, 2. max only changes when v is bigger."},
- {"id":"a3","topic":"Accumulators","kind":"write",
-  "prompt":"Use a for loop to add up every multiple of 3 from 3 to 50. Print only the total.",
-  "starter":"public class Main {\n    public static void main(String[] args) {\n        int total = 0;\n        // Write your for loop here\n\n        System.out.println(total);\n    }\n}",
-  "ref":"public class Main {\n    public static void main(String[] args) {\n        int total = 0;\n        for (int i = 3; i <= 50; i += 3) {\n            total += i;\n        }\n        System.out.println(total);\n    }\n}",
-  "expected":"408",
-  "hint":"Count by 3s, starting at 3, and add each number to total. The last multiple below 50 is 48."},
- {"id":"a4","topic":"Accumulators","kind":"write",
-  "prompt":"Use a for loop to count how many numbers from 1 to 100 are divisible by 7 or by 11. Print only the count.",
-  "starter":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        // Write your for loop here\n\n        System.out.println(count);\n    }\n}",
-  "ref":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 1; i <= 100; i++) {\n            if (i % 7 == 0 || i % 11 == 0) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
-  "expected":"22",
-  "hint":"Loop i from 1 to 100. Use i % 7 == 0 || i % 11 == 0 to decide when to add 1."},
- {"id":"s1","topic":"String loops","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        String s = \"loops\";\n        for (int i = s.length() - 1; i >= 0; i--) {\n            System.out.print(s.charAt(i));\n        }\n        System.out.println();\n    }\n}",
-  "expected":"spool",
-  "hint":"The loop starts at the last index (4) and walks backward to 0."},
- {"id":"s2","topic":"String loops","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        String word = \"banana\";\n        int count = 0;\n        for (int i = 0; i < word.length(); i++) {\n            if (word.substring(i, i + 1).equals(\"a\")) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
-  "expected":"3",
-  "hint":"substring(i, i + 1) is the single letter at index i. How many letters in banana are \"a\"?"},
- {"id":"s3","topic":"String loops","kind":"write",
-  "prompt":"Use a for loop to print every other character of s, starting with index 0, all on one line.",
-  "starter":"public class Main {\n    public static void main(String[] args) {\n        String s = \"computer\";\n        // Write your for loop here\n\n        System.out.println();\n    }\n}",
-  "ref":"public class Main {\n    public static void main(String[] args) {\n        String s = \"computer\";\n        for (int i = 0; i < s.length(); i += 2) {\n            System.out.print(s.charAt(i));\n        }\n        System.out.println();\n    }\n}",
-  "expected":"cmue",
-  "hint":"Start at 0, add 2 each time, and stop while i < s.length(). Use print, not println, inside the loop."},
- {"id":"n1","topic":"Nested loops","kind":"trace",
-  "prompt":"What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int r = 1; r <= 3; r++) {\n            for (int c = 1; c <= r; c++) {\n                System.out.print(\"*\");\n            }\n            System.out.println();\n        }\n    }\n}",
-  "expected":"*\n**\n***",
-  "hint":"On row r, the inner loop runs r times. println() ends each row."},
- {"id":"n2","topic":"Nested loops","kind":"trace",
-  "prompt":"How many times does count++ run? What does this program print?",
-  "code":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 0; i < 4; i++) {\n            for (int j = i; j < 4; j++) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
-  "expected":"10",
-  "hint":"The inner loop runs 4 times when i is 0, then 3, then 2, then 1."},
- {"id":"n3","topic":"Nested loops","kind":"write",
-  "prompt":"Use nested for loops to print this pattern exactly:\n1\n12\n123\n1234",
-  "starter":"public class Main {\n    public static void main(String[] args) {\n        // Write your nested for loops here\n\n    }\n}",
-  "ref":"public class Main {\n    public static void main(String[] args) {\n        for (int r = 1; r <= 4; r++) {\n            for (int c = 1; c <= r; c++) {\n                System.out.print(c);\n            }\n            System.out.println();\n        }\n    }\n}",
-  "expected":"1\n12\n123\n1234",
-  "hint":"The outer loop picks the row (1 to 4). The inner loop prints 1 up to the row number, then println() ends the row."}
-]
+<script>
+/* ======================================================================
+   PROBLEM TYPES
+   Each type makes a fresh version of itself from a random seed.
+   A type returns: topic, title (the problem type label), kind
+   ("trace" or "write"), prompt, hint, expected (the exact output),
+   and either code (tracing) or starter + ref (writing).
+   Every type was checked against real Java on thousands of versions.
+   ====================================================================== */
+
+// A small random-number maker that gives the same numbers for the same seed.
+function seeded(seed) {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
+    pick: list => list[Math.floor(next() * list.length)]
+  };
+}
+
+// Wraps loop code in a full Java program. Each line in body is indented 8 spaces.
+const program = lines => 'public class Main {\n    public static void main(String[] args) {\n' +
+  lines.map(l => '        ' + l).join('\n') + '\n    }\n}';
+const STARTER_NOTE = '// Write your for loop here';
+const WORDS = ['banana', 'mississippi', 'computer', 'programming', 'variable', 'iteration', 'racecar',
+  'bookkeeper', 'balloon', 'parallel', 'committee', 'assessment', 'teacher', 'coffee', 'letter',
+  'puzzle', 'condition', 'keyboard', 'notebook', 'pepper', 'tomorrow', 'classroom', 'success'];
+const range = (from, keepGoing, step) => { const out = []; for (let i = from; keepGoing(i); i += step) out.push(i); return out; };
+const test = (a, op, b) => op === '<' ? a < b : op === '<=' ? a <= b : op === '>' ? a > b : a >= b;
+
+const PROBLEM_TYPES = [
+  // ---------------- Loop basics ----------------
+  { id: 'countdown', topic: 'Loop basics', title: 'Countdown loop', kind: 'trace', make(r) {
+    const start = r.int(9, 20), step = r.int(2, 5), stop = r.int(0, 3), op = r.pick(['>', '>=']);
+    const vals = range(start, i => test(i, op, stop), -step);
+    return {
+      prompt: 'What does this program print?',
+      code: program([`for (int i = ${start}; i ${op} ${stop}; i -= ${step}) {`, '    System.out.println(i);', '}']),
+      expected: vals.join('\n'),
+      hint: `i starts at ${start} and goes down by ${step} each time. Before each pass, ask: is i ${op} ${stop}? The loop ends the first time the answer is no.`
+    };
+  }},
+  { id: 'boundary', topic: 'Loop basics', title: 'Loop boundary', kind: 'trace', make(r) {
+    const start = r.int(0, 3), step = r.int(2, 5), end = start + step * r.int(3, 5), op = r.pick(['<', '<=']);
+    const vals = range(start, i => test(i, op, end), step);
+    return {
+      prompt: 'What does this program print? Watch the last value.',
+      code: program([`for (int i = ${start}; i ${op} ${end}; i += ${step}) {`, '    System.out.println(i);', '}']),
+      expected: vals.join('\n'),
+      hint: `When i reaches ${end}, is ${end} ${op} ${end} true? ${op === '<' ? `No, so ${end} is never printed.` : `Yes, so ${end} is printed.`}`
+    };
+  }},
+  { id: 'iterations', topic: 'Loop basics', title: 'Counting iterations', kind: 'trace', make(r) {
+    const a = r.int(1, 6), b = a + r.int(4, 10), op = r.pick(['<', '<=']);
+    const last = op === '<' ? b - 1 : b;
+    return {
+      prompt: 'What does this program print?',
+      code: program(['int count = 0;', `for (int i = ${a}; i ${op} ${b}; i++) {`, '    count++;', '}', 'System.out.println(count);']),
+      expected: String(last - a + 1),
+      hint: `count goes up once for each value of i, from ${a} through ${last}. Counting both ends, that's ${last} - ${a} + 1.`
+    };
+  }},
+  { id: 'stepping', topic: 'Loop basics', title: 'Write: counting by steps', kind: 'write', make(r) {
+    const a = r.int(1, 6), step = r.int(2, 5), b = a + step * (r.int(5, 9) - 1);
+    const vals = range(a, i => i <= b, step);
+    return {
+      prompt: `Use a for loop to print the numbers from ${a} to ${b}, counting by ${step} (${vals.slice(0, 3).join(', ')}, ...). Print one number per line, and include ${b}.`,
+      starter: program([STARTER_NOTE, '']),
+      ref: program([`for (int i = ${a}; i <= ${b}; i += ${step}) {`, '    System.out.println(i);', '}']),
+      expected: vals.join('\n'),
+      hint: `Start i at ${a}, keep going while i <= ${b}, and add ${step} each time.`
+    };
+  }},
+  // ---------------- Accumulators ----------------
+  { id: 'sum', topic: 'Accumulators', title: 'Running sum', kind: 'trace', make(r) {
+    const n = r.int(3, 6), c = r.int(2, 5);
+    const f = r.pick([
+      { expr: 'i * i', fn: i => i * i },
+      { expr: '2 * i + 1', fn: i => 2 * i + 1 },
+      { expr: `i * ${c}`, fn: i => i * c },
+      { expr: `i + ${c}`, fn: i => i + c }
+    ]);
+    let sum = 0; for (let i = 1; i <= n; i++) sum += f.fn(i);
+    return {
+      prompt: 'What does this program print?',
+      code: program(['int sum = 0;', `for (int i = 1; i <= ${n}; i++) {`, `    sum += ${f.expr};`, '}', 'System.out.println(sum);']),
+      expected: String(sum),
+      hint: `Make a table with i and sum. For each i from 1 to ${n}, work out ${f.expr} and add it to sum.`
+    };
+  }},
+  { id: 'maxmin', topic: 'Accumulators', title: 'Finding a max or min', kind: 'trace', make(r) {
+    const n = r.int(4, 8), m = r.pick([3, 7, 9, 13, 17, 19, 23]), isMax = r.pick([true, false]);
+    const vals = []; for (let i = 1; i <= n; i++) vals.push((i * m) % 10);
+    const name = isMax ? 'max' : 'min';
+    return {
+      prompt: `What does this program print? Track ${name} in a table.`,
+      code: program([`int ${name} = ${isMax ? 0 : 10};`, `for (int i = 1; i <= ${n}; i++) {`, `    int v = (i * ${m}) % 10;`,
+        `    if (v ${isMax ? '>' : '<'} ${name}) {`, `        ${name} = v;`, '    }', '}', `System.out.println(${name});`]),
+      expected: String(isMax ? Math.max(...vals) : Math.min(...vals)),
+      hint: `v takes the values ${vals.join(', ')}. ${name} only changes when v is ${isMax ? 'bigger' : 'smaller'}.`
+    };
+  }},
+  { id: 'summultiples', topic: 'Accumulators', title: 'Write: sum of multiples', kind: 'write', make(r) {
+    const k = r.int(2, 6), n = r.int(30, 80), last = Math.floor(n / k) * k;
+    let total = 0; for (let i = k; i <= n; i += k) total += i;
+    return {
+      prompt: `Use a for loop to add up every multiple of ${k} from ${k} to ${n}. Print only the total.`,
+      starter: program(['int total = 0;', STARTER_NOTE, '', 'System.out.println(total);']),
+      ref: program(['int total = 0;', `for (int i = ${k}; i <= ${n}; i += ${k}) {`, '    total += i;', '}', 'System.out.println(total);']),
+      expected: String(total),
+      hint: `Count by ${k}s starting at ${k}, and add each number to total. The last multiple of ${k} that isn't past ${n} is ${last}.`
+    };
+  }},
+  { id: 'countif', topic: 'Accumulators', title: 'Write: counting with a condition', kind: 'write', make(r) {
+    const p = r.pick([3, 4, 5, 6, 7]); const q = r.pick([9, 11, 13].filter(x => x % p));
+    const n = r.int(50, 150);
+    let count = 0; for (let i = 1; i <= n; i++) if (i % p === 0 || i % q === 0) count++;
+    return {
+      prompt: `Use a for loop to count how many numbers from 1 to ${n} are divisible by ${p} or by ${q}. Print only the count.`,
+      starter: program(['int count = 0;', STARTER_NOTE, '', 'System.out.println(count);']),
+      ref: program(['int count = 0;', `for (int i = 1; i <= ${n}; i++) {`, `    if (i % ${p} == 0 || i % ${q} == 0) {`, '        count++;', '    }', '}', 'System.out.println(count);']),
+      expected: String(count),
+      hint: `Loop i from 1 to ${n}. Use i % ${p} == 0 || i % ${q} == 0 to decide when to add 1.`
+    };
+  }},
+  // ---------------- String loops ----------------
+  { id: 'reverse', topic: 'String loops', title: 'Walking a String backward', kind: 'trace', make(r) {
+    const w = r.pick(WORDS.filter(x => x.length <= 10));
+    return {
+      prompt: 'What does this program print?',
+      code: program([`String s = "${w}";`, 'for (int i = s.length() - 1; i >= 0; i--) {', '    System.out.print(s.charAt(i));', '}', 'System.out.println();']),
+      expected: w.split('').reverse().join(''),
+      hint: `"${w}" has ${w.length} letters, so the last index is ${w.length - 1}. The loop prints from there back to index 0.`
+    };
+  }},
+  { id: 'countletter', topic: 'String loops', title: 'Counting letters', kind: 'trace', make(r) {
+    const w = r.pick(WORDS), ch = r.pick(w.split('')), useCharAt = r.pick([true, false]);
+    const count = w.split('').filter(x => x === ch).length;
+    const cond = useCharAt ? `word.charAt(i) == '${ch}'` : `word.substring(i, i + 1).equals("${ch}")`;
+    return {
+      prompt: 'What does this program print?',
+      code: program([`String word = "${w}";`, 'int count = 0;', 'for (int i = 0; i < word.length(); i++) {', `    if (${cond}) {`, '        count++;', '    }', '}', 'System.out.println(count);']),
+      expected: String(count),
+      hint: `${useCharAt ? 'charAt(i)' : 'substring(i, i + 1)'} is the letter at index i. Go through "${w}" one letter at a time and count the "${ch}"s.`
+    };
+  }},
+  { id: 'everyother', topic: 'String loops', title: 'Write: skipping characters', kind: 'write', make(r) {
+    const w = r.pick(WORDS.filter(x => x.length >= 6)), from = r.pick([0, 1]);
+    let out = ''; for (let i = from; i < w.length; i += 2) out += w[i];
+    return {
+      prompt: `Use a for loop to print every other character of s, starting with index ${from}, all on one line.`,
+      starter: program([`String s = "${w}";`, STARTER_NOTE, '', 'System.out.println();']),
+      ref: program([`String s = "${w}";`, `for (int i = ${from}; i < s.length(); i += 2) {`, '    System.out.print(s.charAt(i));', '}', 'System.out.println();']),
+      expected: out,
+      hint: `Start at ${from}, add 2 each time, and keep going while i < s.length(). Use print, not println, inside the loop.`
+    };
+  }},
+  // ---------------- Nested loops ----------------
+  { id: 'stars', topic: 'Nested loops', title: 'Nested loop patterns', kind: 'trace', make(r) {
+    const h = r.int(3, 6), sym = r.pick(['*', '#', '+', '@', '$']), grow = r.pick([true, false]);
+    const rows = []; for (let k = 1; k <= h; k++) rows.push(sym.repeat(grow ? k : h - k + 1));
+    return {
+      prompt: 'What does this program print?',
+      code: program([grow ? `for (int r = 1; r <= ${h}; r++) {` : `for (int r = ${h}; r >= 1; r--) {`,
+        '    for (int c = 1; c <= r; c++) {', `        System.out.print("${sym}");`, '    }', '    System.out.println();', '}']),
+      expected: rows.join('\n'),
+      hint: `On each row, the inner loop runs r times. r ${grow ? `counts up from 1 to ${h}` : `counts down from ${h} to 1`}, and println() ends each row.`
+    };
+  }},
+  { id: 'nestedcount', topic: 'Nested loops', title: 'Counting nested iterations', kind: 'trace', make(r) {
+    const a = r.int(3, 7), b = r.int(2, 6), tri = r.pick([true, false]);
+    const total = tri ? a * (a + 1) / 2 : a * b;
+    return {
+      prompt: 'How many times does count++ run? What does this program print?',
+      code: program(['int count = 0;', `for (int i = 0; i < ${a}; i++) {`, tri ? `    for (int j = i; j < ${a}; j++) {` : `    for (int j = 0; j < ${b}; j++) {`,
+        '        count++;', '    }', '}', 'System.out.println(count);']),
+      expected: String(total),
+      hint: tri ? `The inner loop runs ${a} times when i is 0, then ${a - 1}, and so on down to 1. Add those up.`
+                : `The outer loop runs ${a} times, and each time the inner loop runs ${b} times.`
+    };
+  }},
+  { id: 'numberpattern', topic: 'Nested loops', title: 'Write: number patterns', kind: 'write', make(r) {
+    const h = r.int(3, 6), style = r.pick(['up', 'repeat', 'down']);
+    const row = k => style === 'repeat' ? String(k).repeat(k)
+      : Array.from({ length: k }, (_, j) => style === 'up' ? j + 1 : k - j).join('');
+    const rows = []; for (let k = 1; k <= h; k++) rows.push(row(k));
+    return {
+      prompt: 'Use nested for loops to print this pattern exactly:\n' + rows.join('\n'),
+      starter: program(['// Write your nested for loops here', '']),
+      ref: program([`for (int r = 1; r <= ${h}; r++) {`, style === 'down' ? '    for (int c = r; c >= 1; c--) {' : '    for (int c = 1; c <= r; c++) {',
+        `        System.out.print(${style === 'repeat' ? 'r' : 'c'});`, '    }', '    System.out.println();', '}']),
+      expected: rows.join('\n'),
+      hint: `The outer loop picks the row (1 to ${h}). The inner loop runs once per number on that row and prints ${style === 'repeat' ? 'the row number' : style === 'down' ? 'from the row number down to 1' : 'from 1 up to the row number'}. println() ends each row.`
+    };
+  }}
+];
+
+const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops'];
+
+// Builds one problem from {type, seed}. The same type and seed always give the same problem.
+function makeProblem(inst) {
+  const t = PROBLEM_TYPES.find(x => x.id === inst.type);
+  return Object.assign({ id: t.id, topic: t.topic, title: t.title, kind: t.kind }, t.make(seeded(inst.seed)));
+}
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 </script>
 
 <!--
@@ -385,9 +510,7 @@ public class QuizHarness {
 /* ======================================================================
    SETUP
    ====================================================================== */
-const QUESTIONS = JSON.parse(document.getElementById('qdata').textContent);
-const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops'];
-const SAVE_KEY = 'forLoopQuiz.v1';
+const SAVE_KEY = 'forLoopQuiz.v2';
 const RUN_LIMIT_MS = 3000;
 const app = document.getElementById('app');
 
@@ -613,31 +736,61 @@ const javaDown = () => 'Java could not load on this device. It needs internet, a
 
 /* ======================================================================
    SCREENS
+   Practice: endless new problems, cycling through the problem types.
+   Check-in: one problem of each type (14), with numbers made fresh for each student.
    ====================================================================== */
+const blankAnswer = q => ({ text: '', code: q.starter || '', tries: 0, done: false, correct: false, firstTry: false, revealed: false });
+
+// The problem on screen and the student's answer to it.
+function current() {
+  if (S.mode === 'check') return { q: makeProblem(S.set[S.i]), a: S.ans[S.i] };
+  return { q: makeProblem(S.cur), a: S.a };
+}
+
 function newAttempt(mode) {
-  S = { mode, i: 0, ans: {} };
-  QUESTIONS.forEach(q => (S.ans[q.id] = { text: '', code: q.starter || '', tries: 0, done: false, correct: false, firstTry: false, revealed: false }));
+  if (mode === 'check') {
+    const set = PROBLEM_TYPES.map(t => ({ type: t.id, seed: newSeed() }));
+    S = { mode, i: 0, set, ans: set.map(inst => blankAnswer(makeProblem(inst))) };
+  } else {
+    S = { mode, topic: 'all', k: -1, stats: { tried: 0, solved: 0, firstTry: 0 } };
+    nextPractice(false);
+    return;
+  }
+  save();
+  showQuestion();
+}
+
+// Practice: move on to the next problem type (or a new version of the same type).
+function practiceTypes() { return PROBLEM_TYPES.filter(t => S.topic === 'all' || t.topic === S.topic); }
+function nextPractice(sameType) {
+  const list = practiceTypes();
+  if (!sameType) S.k++;
+  const type = sameType ? S.cur.type : list[S.k % list.length].id;
+  S.cur = { type, seed: newSeed() };
+  S.a = blankAnswer(makeProblem(S.cur));
   save();
   showQuestion();
 }
 
 function showStart() {
   const saved = loadSaved();
-  const doneCount = saved ? Object.values(saved.ans).filter(a => a.done).length : 0;
+  let progress = '';
+  if (saved && saved.mode === 'check') progress = `${saved.ans.filter(a => a.done).length} of ${saved.set.length} done`;
+  if (saved && saved.mode === 'practice') progress = `${saved.stats.solved} solved so far`;
+  const worthKeeping = saved && (saved.mode === 'practice' ? saved.stats.tried > 0 : saved.ans.some(a => a.done));
   app.innerHTML = `
   <section class="wrap hero">
     <div>
       <h1>Trace it. Write it. Run it.</h1>
-      <p class="lead">${QUESTIONS.length} questions on Java <code>for</code> loops, about 20 minutes. Predict what code prints, then write your own loops and run them with real Java.</p>
-      <ul class="topics">${TOPICS.map(t => `<li>${t}</li>`).join('')}</ul>
+      <p class="lead">Practice Java <code>for</code> loops: predict what code prints, then write your own loops and run them with real Java. Topics: loop basics, accumulators, String loops and nested loops.</p>
       ${saved ? `
       <div class="resume">
-        <p><b>You have a ${saved.mode === 'check' ? 'Check-in' : 'Practice'} quiz in progress</b> on this device: ${doneCount} of ${QUESTIONS.length} done.</p>
+        <p><b>You have ${saved.mode === 'check' ? 'a Check-in' : 'Practice'} in progress</b> on this device: ${progress}.</p>
         <div class="row"><button class="main" id="resumeBtn">Resume</button><button id="overBtn">Start over</button></div>
       </div>` : ''}
       <div class="modes">
-        <button class="mode pick" id="practiceBtn"><b>Practice</b><span>Unlimited tries. Hints after a wrong answer.</span></button>
-        <button class="mode" id="checkBtn"><b>Check-in</b><span>One try per question, then your score.</span></button>
+        <button class="mode pick" id="practiceBtn"><b>Practice</b><span>Endless new problems, labeled by type. Hints after a wrong answer.</span></button>
+        <button class="mode" id="checkBtn"><b>Check-in</b><span>${PROBLEM_TYPES.length} problems, about 20 minutes. One try each, then your score.</span></button>
       </div>
       <p class="small" style="margin-top:14px">No names, nothing sent anywhere. Progress is saved only in this browser. On a shared laptop, press Start over when you finish.</p>
     </div>
@@ -648,7 +801,7 @@ function showStart() {
     </div>
   </section>`;
   const confirmReplace = mode => {
-    if (saved && doneCount > 0) {
+    if (worthKeeping) {
       // A built-in confirmation, since pop-up dialogs aren't reliable.
       const btn = mode === 'practice' ? $('practiceBtn') : $('checkBtn');
       if (btn.dataset.sure !== '1') {
@@ -668,18 +821,13 @@ function showStart() {
 }
 
 function progressBar() {
-  return `<div class="progress" aria-hidden="true">${QUESTIONS.map((q, k) => {
-    const a = S.ans[q.id];
-    let c = a.done ? (a.correct ? 'right' : 'wrong') : '';
-    if (S.mode === 'check' && a.done) c = 'done';
-    return `<b class="${c}${k === S.i ? ' now' : ''}"></b>`;
-  }).join('')}</div>`;
+  return `<div class="progress" aria-hidden="true">${S.ans.map((a, k) =>
+    `<b class="${a.done ? 'done' : ''}${k === S.i ? ' now' : ''}"></b>`).join('')}</div>`;
 }
 
 function showQuestion() {
-  const q = QUESTIONS[S.i];
-  const a = S.ans[q.id];
-  const modeName = S.mode === 'check' ? 'Check-in' : 'Practice';
+  const { q, a } = current();
+  const check = S.mode === 'check';
   const left = q.kind === 'trace'
     ? `<p class="prompt">${esc(q.prompt)}</p>
        <div class="ide"><div class="bar"><i></i><i></i><i></i><span>Main.java</span></div><pre class="code">${highlight(q.code, true)}</pre></div>`
@@ -693,29 +841,40 @@ function showQuestion() {
        <div class="row" style="margin-top:12px">
          <button class="main" id="submitBtn" ${a.done ? 'disabled' : ''}>Check my answer</button>
          <button id="runBtn" ${a.done ? '' : 'hidden'}>Run the real code</button>
-         ${S.mode === 'practice' && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show the answer</button>' : ''}
+         ${!check && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show the answer</button>' : ''}
        </div>`
     : `<div class="row">
          <button id="runBtn">Run</button>
          <button class="main" id="submitBtn" ${a.done ? 'disabled' : ''}>Submit</button>
-         ${S.mode === 'practice' && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show a model answer</button>' : ''}
+         ${!check && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show a model answer</button>' : ''}
          ${!a.done ? '<button id="resetBtn">Reset code</button>' : ''}
        </div>
        <div class="console" id="console" aria-live="polite"><span class="note">Press Run to compile and run your code. Output appears here.</span></div>`;
+  const top = check
+    ? `${progressBar()}
+       <div class="meta"><span class="tag">${esc(q.topic)}</span><b class="ptype">${esc(q.title)}</b><span>Problem ${S.i + 1} of ${S.set.length}</span><span>Check-in</span></div>`
+    : `<div class="pbar">
+         <label class="small" for="topicSel">Topic</label>
+         <select id="topicSel">${['all', ...TOPICS].map(t => `<option value="${t}" ${S.topic === t ? 'selected' : ''}>${t === 'all' ? 'All topics' : t}</option>`).join('')}</select>
+         <span class="small">Solved ${S.stats.solved} of ${S.stats.tried} · ${S.stats.firstTry} on the first try</span>
+       </div>
+       <div class="meta"><span class="tag">${esc(q.topic)}</span><b class="ptype">${esc(q.title)}</b><span>Practice</span></div>`;
+  const nav = check
+    ? `<button id="prevBtn" ${S.i === 0 ? 'disabled' : ''}>Back</button>
+       <button id="homeBtn">Menu</button>
+       <button class="main" id="nextBtn">${S.i === S.set.length - 1 ? 'See results' : 'Next'}</button>`
+    : `<button id="homeBtn">Menu</button>
+       <button id="anotherBtn">Try another like this</button>
+       <button class="main" id="nextBtn">Next problem</button>`;
   app.innerHTML = `
   <section class="wrap">
-    ${progressBar()}
-    <div class="meta"><span class="tag">${esc(q.topic)}</span><span>Question ${S.i + 1} of ${QUESTIONS.length}</span><span>${q.kind === 'trace' ? 'Tracing' : 'Writing'}</span><span>${modeName}</span></div>
+    ${top}
     <div class="qgrid">
       <div>${left}</div>
       <div>${right}
         <div id="fb" aria-live="polite"></div>
         ${q.kind === 'trace' ? '<div id="console"></div>' : ''}
-        <div class="nav">
-          <button id="prevBtn" ${S.i === 0 ? 'disabled' : ''}>Back</button>
-          <button id="homeBtn">Menu</button>
-          <button class="main" id="nextBtn">${S.i === QUESTIONS.length - 1 ? 'See results' : 'Next'}</button>
-        </div>
+        <div class="nav">${nav}</div>
       </div>
     </div>
   </section>`;
@@ -726,9 +885,15 @@ function showQuestion() {
 }
 
 function wireQuestion(q, a) {
-  $('prevBtn').onclick = () => { S.i--; save(); showQuestion(); };
-  $('nextBtn').onclick = () => { if (S.i === QUESTIONS.length - 1) showResults(); else { S.i++; save(); showQuestion(); } };
   $('homeBtn').onclick = () => { save(); showStart(); };
+  if (S.mode === 'check') {
+    $('prevBtn').onclick = () => { S.i--; save(); showQuestion(); };
+    $('nextBtn').onclick = () => { if (S.i === S.set.length - 1) showResults(); else { S.i++; save(); showQuestion(); } };
+  } else {
+    $('nextBtn').onclick = () => nextPractice(false);
+    $('anotherBtn').onclick = () => nextPractice(true);
+    $('topicSel').onchange = e => { S.topic = e.target.value; S.k = -1; nextPractice(false); };
+  }
 
   if (q.kind === 'trace') {
     const box = $('answer');
@@ -765,6 +930,7 @@ function wireQuestion(q, a) {
   }
   if ($('revealBtn')) $('revealBtn').onclick = () => {
     a.done = true; a.correct = false; a.revealed = true;
+    if (S.mode === 'practice') S.stats.tried++;
     save(); showQuestion();
   };
 }
@@ -775,6 +941,10 @@ function grade(q, a, ok, given) {
   a.lastOutput = given;
   if (ok) { a.correct = true; a.done = true; if (a.tries === 1) a.firstTry = true; }
   else if (S.mode === 'check') { a.done = true; }
+  if (S.mode === 'practice' && a.done) {
+    S.stats.tried++; S.stats.solved++;
+    if (a.firstTry) S.stats.firstTry++;
+  }
   save();
   showQuestion();
 }
@@ -828,7 +998,7 @@ async function runInto(code, box, isTrace) {
   try {
     const res = await runJava(code);
     box.innerHTML = (isTrace ? '<span class="note">Real Java output:</span>\n' : '') + consoleHTML(res);
-    const a = S && S.ans[QUESTIONS[S.i].id];
+    const a = S && current().a;
     if (a) { a.lastConsole = box.innerHTML; save(); }
     return res;
   } catch (e) {
@@ -873,30 +1043,29 @@ function insert(ed, text) {
 
 function showResults() {
   save();
-  const right = QUESTIONS.filter(q => S.ans[q.id].correct).length;
-  const firstTry = QUESTIONS.filter(q => S.ans[q.id].firstTry).length;
-  const unanswered = QUESTIONS.filter(q => !S.ans[q.id].done && S.ans[q.id].tries === 0).length;
-  const missed = QUESTIONS.map((q, k) => ({ q, k })).filter(x => !S.ans[x.q.id].correct);
+  const all = S.set.map((inst, k) => ({ q: makeProblem(inst), a: S.ans[k], k }));
+  const right = all.filter(x => x.a.correct).length;
+  const unanswered = all.filter(x => !x.a.done).length;
+  const missed = all.filter(x => !x.a.correct);
   app.innerHTML = `
   <section class="wrap score">
     <div class="big">
-      <div class="num">${right}/${QUESTIONS.length}</div>
-      <p style="margin-top:10px;font-weight:600">${S.mode === 'check' ? 'Check-in score' : 'Practice score'}</p>
-      ${S.mode === 'practice' ? `<p>${firstTry} right on the first try.</p>` : ''}
+      <div class="num">${right}/${all.length}</div>
+      <p style="margin-top:10px;font-weight:600">Check-in score</p>
       ${unanswered ? `<p>${unanswered} not answered.</p>` : ''}
       <p class="small" style="color:#24302a">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     </div>
     <div>
       <h2>By topic</h2>
       <div class="bars">${TOPICS.map(t => {
-        const qs = QUESTIONS.filter(q => q.topic === t);
-        const r = qs.filter(q => S.ans[q.id].correct).length;
+        const qs = all.filter(x => x.q.topic === t);
+        const r = qs.filter(x => x.a.correct).length;
         return `<div class="b"><span>${t}</span><div class="track"><div class="fill" style="width:${(100 * r / qs.length).toFixed(0)}%"></div></div><b>${r}/${qs.length}</b></div>`;
       }).join('')}</div>
-      ${missed.length ? `<div class="missed"><h2>To review</h2><ul>${missed.map(x => `<li><a href="#" data-k="${x.k}">Question ${x.k + 1}</a>: ${esc(x.q.topic)}, ${x.q.kind === 'trace' ? 'tracing' : 'writing'}</li>`).join('')}</ul></div>` : '<p style="margin-top:20px"><b>Every question correct. Nice work.</b></p>'}
+      ${missed.length ? `<div class="missed"><h2>To review</h2><ul>${missed.map(x => `<li><a href="#" data-k="${x.k}">Problem ${x.k + 1}</a>: ${esc(x.q.title)}</li>`).join('')}</ul></div>` : '<p style="margin-top:20px"><b>Every problem correct. Nice work.</b></p>'}
       <div class="row" style="margin-top:22px">
         <button class="main" id="againBtn">Start over</button>
-        <button id="backBtn">Back to questions</button>
+        <button id="backBtn">Back to problems</button>
       </div>
       <p class="small" style="margin-top:10px">Take a screenshot of this screen if your teacher asks for it.</p>
     </div>
