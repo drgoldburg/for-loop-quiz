@@ -60,6 +60,8 @@ header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(28px,5vw,64px)}
 .hero .lead{font-size:18px;color:var(--soft);max-width:34em}
 .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+#practiceBtn{grid-column:1/-1}
+@media (max-width:480px){.modes{grid-template-columns:minmax(0,1fr)}}
 .mode{border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;background:var(--bg);min-height:0;display:block;font-weight:400}
 .mode:hover{border-color:var(--ink)}
 .mode b{display:block;font-size:19px;margin-bottom:4px}
@@ -93,6 +95,14 @@ table.sum th{font-size:13px;color:var(--soft);font-weight:600}
 table.sum td.miss{color:var(--bad-ink);font-weight:700}
 ul.focus{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 ul.focus li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
+.key{border-top:1px solid var(--line);padding-block:18px}
+.key h3{margin:0 0 6px;font-size:18px}
+.key h4{margin:0 0 6px;font-size:13px;color:var(--soft)}
+.keygrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+pre.ans{color:var(--mint)}
+input#keyCode{font:600 18px var(--mono);min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:12em;text-transform:uppercase}
+@media (max-width:820px){.keygrid{grid-template-columns:minmax(0,1fr)}}
+@media print{header,footer,.noprint{display:none!important}body{background:#fff;color:#000}pre.code{background:#f3f3f3!important;color:#000!important;white-space:pre-wrap}.code span{color:#000!important}.key{break-inside:avoid}}
 .pbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:18px 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .meta .ptype{color:var(--ink);font-size:16px}
@@ -140,7 +150,6 @@ body.classmode button{min-height:54px;font-size:20px}
 /* ===== Narrow screens ===== */
 @media (max-width:820px){
   .hero,.qgrid,.score{grid-template-columns:minmax(0,1fr)}
-  .modes{grid-template-columns:minmax(0,1fr)}
   .diff{grid-template-columns:minmax(0,1fr)}
   .bars .b{grid-template-columns:7em minmax(0,1fr) 3em}
   pre.code,textarea{font-size:14px}
@@ -166,7 +175,10 @@ body.classmode button{min-height:54px;font-size:20px}
 </header>
 
 <main id="app"></main>
-<footer class="wrap small" style="padding-block:24px;border-top:1px solid var(--line);margin-top:24px">Real Java in your browser by CheerpJ Community Edition, free for personal and non-business use.</footer>
+<footer class="wrap small" style="padding-block:24px;border-top:1px solid var(--line);margin-top:24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between">
+  <span>Real Java in your browser by CheerpJ Community Edition, free for personal and non-business use.</span>
+  <a href="#answer-key" id="teacherLink">Teacher answer key</a>
+</footer>
 <div id="cj-display" aria-hidden="true"></div>
 
 <script>
@@ -379,16 +391,70 @@ const PROBLEM_TYPES = [
       hint: `The outer loop picks the row (1 to rows). The inner loop runs once per number on that row and prints ${style === 'repeat' ? 'the row number' : style === 'down' ? 'from the row number down to 1' : 'from 1 up to the row number'}. println() ends each row.`
     };
   }},
+  // ---------------- While loops ----------------
+  { id: 'halving', topic: 'While loops', title: 'Dividing down to zero', kind: 'trace', loop: 'while', make(r) {
+    const n0 = r.int(20, 100), d = r.pick([2, 3]);
+    const vals = []; for (let n = n0; n > 0; n = Math.floor(n / d)) vals.push(n);
+    return {
+      prompt: 'What does this program print? Remember that int division drops the remainder.',
+      code: program([`int n = ${n0};`, 'while (n > 0) {', '    System.out.println(n);', `    n = n / ${d};`, '}']),
+      expected: vals.join('\n'),
+      hint: `Each pass prints n, then divides it by ${d}, dropping any remainder (for example, 7 / 2 is 3). The loop stops once n reaches 0.`
+    };
+  }},
+  { id: 'digits', topic: 'While loops', title: 'Working with digits', kind: 'trace', loop: 'while', make(r) {
+    const n0 = r.int(100, 99999), countOnly = r.pick([true, false]);
+    const ds = String(n0).split('').map(Number);
+    return {
+      prompt: 'What does this program print?',
+      code: program([`int n = ${n0};`, countOnly ? 'int count = 0;' : 'int sum = 0;', 'while (n > 0) {',
+        countOnly ? '    count++;' : '    sum += n % 10;', '    n = n / 10;', '}', `System.out.println(${countOnly ? 'count' : 'sum'});`]),
+      expected: String(countOnly ? ds.length : ds.reduce((a, b) => a + b, 0)),
+      hint: countOnly ? 'n / 10 chops off the last digit. Count how many times that happens before n reaches 0.'
+                      : 'n % 10 is the last digit, and n / 10 chops it off. So the loop adds up the digits of n.'
+    };
+  }},
+  { id: 'doubling', topic: 'While loops', title: 'Write: doubling until a limit', kind: 'write', loop: 'while', make(r) {
+    const pickVals = () => { const x = r.int(2, 9); return { x, limit: r.int(x * 8, 600) }; };
+    const steps = v => { let x = v.x, c = 0; while (x <= v.limit) { x *= 2; c++; } return String(c); };
+    const v = pickVals(); let w = pickVals(); while (steps(w) === steps(v)) w = pickVals();
+    return {
+      prompt: `Use a while loop to count how many times x must be doubled until it is greater than limit. Print only the count. Use the variables, so your loop still works if their values change.`,
+      starter: program([`int x = ${v.x};`, `int limit = ${v.limit};`, 'int count = 0;', '// Write your while loop here', '', 'System.out.println(count);']),
+      ref: program([`int x = ${v.x};`, `int limit = ${v.limit};`, 'int count = 0;', 'while (x <= limit) {', '    x = x * 2;', '    count++;', '}', 'System.out.println(count);']),
+      expected: steps(v),
+      hidden: { values: { x: w.x, limit: w.limit }, expected: steps(w) },
+      hint: 'Keep going while x <= limit. Inside the loop, double x and add 1 to count.'
+    };
+  }}
 ];
 
-const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops'];
+const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops', 'While loops'];
 
 // Builds one problem from {type, seed}. The same type and seed always give the same problem.
 function makeProblem(inst) {
   const t = PROBLEM_TYPES.find(x => x.id === inst.type);
-  return Object.assign({ id: t.id, topic: t.topic, title: t.title, kind: t.kind }, t.make(seeded(inst.seed)));
+  return Object.assign({ id: t.id, topic: t.topic, title: t.title, kind: t.kind, loop: t.loop || 'for' }, t.make(seeded(inst.seed)));
 }
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+// Check-ins: F = full (every problem type), S = short (7 problems, one of each kind of skill).
+const CHECKIN_SETS = {
+  F: { name: 'Check-in', types: PROBLEM_TYPES.map(t => t.id) },
+  S: { name: 'Quick check-in', types: ['boundary', 'stepping', 'maxmin', 'countif', 'everyother', 'nestedcount', 'digits'] }
+};
+// A check-in code like F-K3J9QZ rebuilds the exact same problems, for the teacher's answer key.
+const makeCheckinCode = len => len + '-' + newSeed().toString(36).toUpperCase();
+function parseCheckinCode(text) {
+  const m = String(text).trim().toUpperCase().replace(/\s+/g, '').match(/^([FS])-?([0-9A-Z]{1,7})$/);
+  if (!m || !CHECKIN_SETS[m[1]] || parseInt(m[2], 36) >= 2 ** 31) return null;
+  return m[1] + '-' + m[2];
+}
+function checkinSet(code) {
+  const [len, m] = code.split('-');
+  const r = seeded(parseInt(m, 36));
+  return CHECKIN_SETS[len].types.map(type => ({ type, seed: r.int(0, 2147483646) }));
+}
 </script>
 
 <!--
@@ -780,7 +846,7 @@ function answerTypedIn(code, q) {
   const literals = c.match(/"(?:\\.|[^"\\])*"/g) || [];
   if (lines.length === 1) {
     const ans = lines[0];
-    if (/^-?\d+$/.test(ans)) return new RegExp('(^|[^\\w.])' + ans + '(?![\\w.])').test(c.replace(/"(?:\\.|[^"\\])*"/g, '""')) || literals.some(l => l.includes(ans));
+    if (/^-?\d+$/.test(ans)) return Math.abs(+ans) > 2 && +ans !== 10 && new RegExp('(^|[^\\w.])' + ans + '(?![\\w.])').test(c.replace(/"(?:\\.|[^"\\])*"/g, '""')) || literals.some(l => l.includes(ans));
     return ans.length >= 3 && literals.some(l => l.includes(ans));
   }
   // Several lines: flag a String that holds a whole row of the answer (2+ characters).
@@ -801,9 +867,10 @@ function current() {
 }
 
 function newAttempt(mode) {
-  if (mode === 'check') {
-    const set = PROBLEM_TYPES.map(t => ({ type: t.id, seed: newSeed() }));
-    S = { mode, i: 0, set, ans: set.map(inst => blankAnswer(makeProblem(inst))) };
+  if (mode === 'check' || mode === 'quick') {
+    const code = makeCheckinCode(mode === 'quick' ? 'S' : 'F');
+    const set = checkinSet(code);
+    S = { mode: 'check', code, i: 0, set, ans: set.map(inst => blankAnswer(makeProblem(inst))) };
   } else {
     S = { mode, topic: 'all', k: -1, stats: { tried: 0, solved: 0, firstTry: 0 }, history: [] };
     nextPractice(false);
@@ -822,7 +889,7 @@ function logPractice(result) {
 }
 // Counts a problem the student tried but left without solving.
 function leavePractice() {
-  if (S.a && S.a.tries > 0 && !S.a.done && !S.a.logged) { logPractice('unsolved'); S.a.logged = true; }
+  if (S.a && S.a.tries > 0 && !S.a.done && !S.a.logged) { logPractice('unsolved'); S.a.logged = true; S.stats.tried++; }
 }
 
 // Practice: move on to the next problem type (or a new version of the same type).
@@ -841,6 +908,7 @@ function nextPractice(sameType) {
 function showStart() {
   const saved = loadSaved();
   let progress = '';
+  const checkName = saved && saved.code && saved.code[0] === 'S' ? 'a Quick check-in' : 'a Check-in';
   if (saved && saved.mode === 'check') progress = `${saved.ans.filter(a => a.done).length} of ${saved.set.length} done`;
   if (saved && saved.mode === 'practice') progress = `${saved.stats.solved} solved so far`;
   const worthKeeping = saved && (saved.mode === 'practice' ? saved.stats.tried > 0 : saved.ans.some(a => a.done));
@@ -848,15 +916,16 @@ function showStart() {
   <section class="wrap hero">
     <div>
       <h1>Trace it. Write it. Run it.</h1>
-      <p class="lead">Practice Java <code>for</code> loops: predict what code prints, then write your own loops and run them with real Java. Topics: loop basics, accumulators, String loops and nested loops.</p>
+      <p class="lead">Practice Java loops: predict what code prints, then write your own loops and run them with real Java. Topics: loop basics, accumulators, String loops, nested loops and while loops.</p>
       ${saved ? `
       <div class="resume">
-        <p><b>You have ${saved.mode === 'check' ? 'a Check-in' : 'Practice'} in progress</b> on this device: ${progress}.</p>
+        <p><b>You have ${saved.mode === 'check' ? checkName : 'Practice'} in progress</b> on this device: ${progress}.</p>
         <div class="row"><button class="main" id="resumeBtn">Resume</button><button id="overBtn">Start over</button></div>
       </div>` : ''}
       <div class="modes">
         <button class="mode pick" id="practiceBtn"><b>Practice</b><span>Endless new problems, labeled by type. Hints after a wrong answer.</span></button>
-        <button class="mode" id="checkBtn"><b>Check-in</b><span>${PROBLEM_TYPES.length} problems, about 20 minutes. One try each, then your score.</span></button>
+        <button class="mode" id="checkBtn"><b>Check-in</b><span>${CHECKIN_SETS.F.types.length} problems, about 25 minutes. One try each, then your score.</span></button>
+        <button class="mode" id="quickBtn"><b>Quick check-in</b><span>${CHECKIN_SETS.S.types.length} problems, about 10 minutes. Good as an exit ticket.</span></button>
       </div>
       <p class="small" style="margin-top:14px">No names, nothing sent anywhere. Progress is saved only in this browser. On a shared laptop, press Start over when you finish.</p>
     </div>
@@ -869,7 +938,7 @@ function showStart() {
   const confirmReplace = mode => {
     if (worthKeeping) {
       // A built-in confirmation, since pop-up dialogs aren't reliable.
-      const btn = mode === 'practice' ? $('practiceBtn') : $('checkBtn');
+      const btn = $({ practice: 'practiceBtn', check: 'checkBtn', quick: 'quickBtn' }[mode]);
       if (btn.dataset.sure !== '1') {
         btn.dataset.sure = '1';
         btn.querySelector('span').textContent = 'This erases your saved progress. Click again to start.';
@@ -880,6 +949,7 @@ function showStart() {
   };
   $('practiceBtn').onclick = () => confirmReplace('practice');
   $('checkBtn').onclick = () => confirmReplace('check');
+  $('quickBtn').onclick = () => confirmReplace('quick');
   if (saved) {
     $('resumeBtn').onclick = () => { S = saved; showQuestion(); };
     $('overBtn').onclick = () => { clearSaved(); showStart(); };
@@ -918,7 +988,7 @@ function showQuestion() {
        <div class="console" id="console" aria-live="polite"><span class="note">Press Run to compile and run your code. Output appears here.</span></div>`;
   const top = check
     ? `${progressBar()}
-       <div class="meta"><span class="tag">${esc(q.topic)}</span><b class="ptype">${esc(q.title)}</b><span>Problem ${S.i + 1} of ${S.set.length}</span><span>Check-in</span></div>`
+       <div class="meta"><span class="tag">${esc(q.topic)}</span><b class="ptype">${esc(q.title)}</b><span>Problem ${S.i + 1} of ${S.set.length}</span><span>${S.code && S.code[0] === 'S' ? 'Quick check-in' : 'Check-in'}</span></div>`
     : `<div class="pbar">
          <label class="small" for="topicSel">Topic</label>
          <select id="topicSel">${['all', ...TOPICS].map(t => `<option value="${t}" ${S.topic === t ? 'selected' : ''}>${t === 'all' ? 'All topics' : t}</option>`).join('')}</select>
@@ -995,7 +1065,8 @@ function wireQuestion(q, a) {
       // Checks, in order: the output, a real for loop, no typed-in answer, then a hidden test with new values.
       a.why = null; a.hiddenInfo = null;
       const outputOk = res.status === 'OK' && same(res.output, q.expected);
-      if (outputOk && !/\bfor\s*\(/.test(noComments(ed.value))) a.why = 'noFor';
+      const loopRe = q.loop === 'while' ? /\bwhile\s*\(/ : /\bfor\s*\(/;
+      if (outputOk && !loopRe.test(noComments(ed.value))) { a.why = 'noFor'; a.loopWord = q.loop; }
       else if (outputOk && answerTypedIn(ed.value, q)) a.why = 'typedIn';
       else if (outputOk && q.hidden) {
         const swap = setValues(ed.value, q.hidden.values);
@@ -1052,7 +1123,7 @@ function diffHTML(expected, given, givenLabel) {
 
 // Explains why matching output still wasn't accepted.
 function whyText(a) {
-  if (a.why === 'noFor') return 'The output matches, but this problem asks you to use a for loop.';
+  if (a.why === 'noFor') return `The output matches, but this problem asks you to use a ${a.loopWord || 'for'} loop.`;
   if (a.why === 'typedIn') return 'The output matches, but the answer is typed straight into your code. Let the loop work it out.';
   if (a.why === 'missingVar') return `The output matches, but please keep the starter line for ${a.hiddenInfo.missing.join(', ')} and use ${a.hiddenInfo.missing.length > 1 ? 'those variables' : 'that variable'} in your loop.`;
   if (a.why === 'hidden') return `The output matches for this example, but not when the values change (we tried ${esc(a.hiddenInfo.shown)}). Make sure your loop uses the variables, not typed-in numbers or words.`;
@@ -1153,13 +1224,14 @@ function showResults() {
   <section class="wrap score">
     <div class="big">
       <div class="num">${right}/${all.length}</div>
-      <p style="margin-top:10px;font-weight:600">Check-in score</p>
+      <p style="margin-top:10px;font-weight:600">${S.code && S.code[0] === 'S' ? 'Quick check-in' : 'Check-in'} score</p>
       ${unanswered ? `<p>${unanswered} not answered.</p>` : ''}
+      ${S.code ? `<p class="small" style="color:#24302a">Check-in code: <b>${esc(S.code)}</b></p>` : ''}
       <p class="small" style="color:#24302a">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     </div>
     <div>
       <h2>By topic</h2>
-      <div class="bars">${TOPICS.map(t => {
+      <div class="bars">${TOPICS.filter(t => all.some(x => x.q.topic === t)).map(t => {
         const qs = all.filter(x => x.q.topic === t);
         const r = qs.filter(x => x.a.correct).length;
         return `<div class="b"><span>${t}</span><div class="track"><div class="fill" style="width:${(100 * r / qs.length).toFixed(0)}%"></div></div><b>${r}/${qs.length}</b></div>`;
@@ -1281,10 +1353,10 @@ async function downloadResults(all, right) {
   const date = new Date();
   const dateText = date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-  write('Java for-loop check-in', { size: 20, bold: true, gap: 8 });
+  write(S.code && S.code[0] === 'S' ? 'Java loops quick check-in' : 'Java loops check-in', { size: 20, bold: true, gap: 8 });
   write('Name: ________________________________     ' + dateText, { size: 11, gap: 10 });
-  write(`Score: ${right} / ${all.length}`, { size: 14, bold: true, gap: 4 });
-  write(TOPICS.map(t => { const qs = all.filter(x => x.q.topic === t); return `${t} ${qs.filter(x => x.a.correct).length}/${qs.length}`; }).join('   |   '), { size: 10, gap: 14, color: 70 });
+  write(`Score: ${right} / ${all.length}` + (S.code ? `        Check-in code: ${S.code}` : ''), { size: 14, bold: true, gap: 4 });
+  write(TOPICS.filter(t => all.some(x => x.q.topic === t)).map(t => { const qs = all.filter(x => x.q.topic === t); return `${t} ${qs.filter(x => x.a.correct).length}/${qs.length}`; }).join('   |   '), { size: 10, gap: 14, color: 70 });
 
   const missed = all.filter(x => !x.a.correct);
   if (!missed.length) write('No problems to fix. Nice work!', { size: 12, bold: true });
@@ -1309,12 +1381,56 @@ async function downloadResults(all, right) {
     y += 18;
   }
   const pad = n => String(n).padStart(2, '0');
-  doc.save(`for-loop-check-in-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.pdf`);
+  doc.save(`loops-check-in-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.pdf`);
   note.textContent = 'Downloaded. Look for it in your Downloads folder.';
 }
 
+
+/* ---------- teacher answer key ---------- */
+// Rebuilds a student's check-in from its code and shows every answer.
+function showTeacher(prefill) {
+  app.innerHTML = `
+  <section class="wrap" style="padding-block:clamp(24px,4vw,48px)">
+    <h1 style="font-size:clamp(30px,4vw,44px)">Teacher answer key</h1>
+    <p class="lead" style="color:var(--soft);max-width:40em">Type the check-in code from a student's results screen or PDF. You'll see the exact problems that student got, with the answers.</p>
+    <form id="keyForm" class="row noprint" style="margin-top:14px">
+      <label class="lbl" for="keyCode" style="margin:0">Check-in code</label>
+      <input id="keyCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="F-K3J9QZ" value="${esc(prefill || '')}">
+      <button class="main" type="submit">Show answers</button>
+      <button type="button" id="keyBack">Back to the quiz</button>
+    </form>
+    <p class="small noprint" id="keyMsg" style="margin-top:8px">Students see their code only after they finish, on the results screen and on the PDF. Anyone who knows a code can open this page, so keep codes from the current class to yourself until everyone is done.</p>
+    <div id="keyOut"></div>
+  </section>`;
+  const show = () => {
+    const code = parseCheckinCode($('keyCode').value);
+    if (!code) { $('keyMsg').textContent = 'That doesn\'t look like a check-in code. It starts with F- or S-, like F-K3J9QZ.'; $('keyOut').innerHTML = ''; return; }
+    $('keyCode').value = code;
+    const probs = checkinSet(code).map(makeProblem);
+    $('keyOut').innerHTML = `
+      <div class="row noprint" style="margin:18px 0"><button id="keyPrint">Print answer key</button></div>
+      <h2 style="margin-top:18px">${esc(CHECKIN_SETS[code[0]].name)} ${esc(code)}: ${probs.length} problems</h2>
+      ${probs.map((q, k) => `
+        <article class="key">
+          <h3>Problem ${k + 1}: ${esc(q.title)} <span class="small">${esc(q.topic)}</span></h3>
+          <p style="white-space:pre-line">${esc(q.prompt)}</p>
+          ${q.kind === 'trace'
+            ? `<div class="keygrid"><div><h4>Code</h4><pre class="code">${highlight(q.code, true)}</pre></div><div><h4>Answer: exact output</h4><pre class="code ans">${esc(q.expected)}</pre></div></div>`
+            : `<div class="keygrid"><div><h4>One model answer</h4><pre class="code">${highlight(q.ref, true)}</pre></div><div><h4>Expected output</h4><pre class="code ans">${esc(q.expected)}</pre>
+               ${q.hidden ? `<p class="small" style="margin-top:8px">Hidden test: ${esc(Object.entries(q.hidden.values).map(([n, v]) => `${n} = ${typeof v === 'string' ? JSON.stringify(v) : v}`).join(', '))}, which should print:</p><pre class="code ans">${esc(q.hidden.expected)}</pre>` : ''}
+               <p class="small" style="margin-top:8px">Any ${q.loop} loop that prints this and passes the hidden test is accepted.</p></div></div>`}
+        </article>`).join('')}`;
+    $('keyMsg').textContent = 'Showing the answers for ' + code + '.';
+    $('keyPrint').onclick = () => window.print();
+  };
+  $('keyForm').onsubmit = e => { e.preventDefault(); show(); };
+  $('keyBack').onclick = () => { history.replaceState(null, '', location.pathname + location.search); showStart(); };
+  if (prefill) show(); else $('keyCode').focus();
+}
+$('teacherLink').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#answer-key'); showTeacher(); };
+
 /* ---------- start ---------- */
-showStart();
+if (location.hash === '#answer-key') showTeacher(); else showStart();
 startJava();
 }
 </script>
