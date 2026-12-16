@@ -6,9 +6,10 @@ Students trace loop code and predict what it prints. They also write their own l
 
 ## What's inside
 
-- 14 questions in four topics, easiest to hardest: loop basics, accumulators, String loops, nested loops
-- **Practice mode:** unlimited tries, with a hint after a wrong answer
-- **Check-in mode:** one try per question, then a score screen students can screenshot
+- 14 problem types in four topics, easiest to hardest: loop basics, accumulators, String loops, nested loops
+- Every problem is made fresh with new numbers, words and patterns, so students never run out
+- **Practice mode:** endless problems labeled by type, a topic picker, unlimited tries, and a hint after a wrong answer
+- **Check-in mode:** one problem of each type (14 in all), with different numbers for each student, one try each, then a score screen students can screenshot
 - **Class mode:** large text for the projector
 - Progress is saved on the student's own device, and a Start over button erases it
 
