@@ -87,6 +87,12 @@ pre.code{background:var(--code-bg);color:var(--code-ink);font:15px/1.6 var(--mon
 .progress b{flex:1;height:8px;border-radius:4px;background:var(--line)}
 .progress b.done{background:var(--ink)}.progress b.right{background:#18a957}.progress b.wrong{background:#d33a2c}.progress b.now{outline:2px solid #2f7dff;outline-offset:1px}
 .meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--soft);font-size:14px;margin-bottom:14px}
+table.sum{width:100%;border-collapse:collapse;margin-top:6px}
+table.sum th,table.sum td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.sum th{font-size:13px;color:var(--soft);font-weight:600}
+table.sum td.miss{color:var(--bad-ink);font-weight:700}
+ul.focus{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.focus li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
 .pbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:18px 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .meta .ptype{color:var(--ink);font-size:16px}
@@ -138,6 +144,10 @@ body.classmode button{min-height:54px;font-size:20px}
   .diff{grid-template-columns:minmax(0,1fr)}
   .bars .b{grid-template-columns:7em minmax(0,1fr) 3em}
   pre.code,textarea{font-size:14px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8.5em!important}
+  .stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--soft);font-size:14px}
+  .stack td:first-child{padding-inline-start:0!important}
 }
 @media (prefers-reduced-motion:no-preference){.progress b{transition:background .2s}}
 
@@ -227,14 +237,16 @@ const PROBLEM_TYPES = [
     };
   }},
   { id: 'stepping', topic: 'Loop basics', title: 'Write: counting by steps', kind: 'write', make(r) {
-    const a = r.int(1, 6), step = r.int(2, 5), b = a + step * (r.int(5, 9) - 1);
-    const vals = range(a, i => i <= b, step);
+    const pickVals = () => { const a = r.int(1, 6), step = r.int(2, 5); return { a, step, b: a + step * (r.int(5, 9) - 1) }; };
+    const v = pickVals(); let w = pickVals(); while (w.a === v.a && w.step === v.step) w = pickVals();
+    const out = x => range(x.a, i => i <= x.b, x.step).join('\n');
     return {
-      prompt: `Use a for loop to print the numbers from ${a} to ${b}, counting by ${step} (${vals.slice(0, 3).join(', ')}, ...). Print one number per line, and include ${b}.`,
-      starter: program([STARTER_NOTE, '']),
-      ref: program([`for (int i = ${a}; i <= ${b}; i += ${step}) {`, '    System.out.println(i);', '}']),
-      expected: vals.join('\n'),
-      hint: `Start i at ${a}, keep going while i <= ${b}, and add ${step} each time.`
+      prompt: `Use a for loop to print the numbers from start to end, counting by step (${v.a}, ${v.a + v.step}, ${v.a + 2 * v.step}, ...). Print one number per line, and include end. Use the variables, so your loop still works if their values change.`,
+      starter: program([`int start = ${v.a};`, `int end = ${v.b};`, `int step = ${v.step};`, STARTER_NOTE, '']),
+      ref: program([`int start = ${v.a};`, `int end = ${v.b};`, `int step = ${v.step};`, 'for (int i = start; i <= end; i += step) {', '    System.out.println(i);', '}']),
+      expected: out(v),
+      hidden: { values: { start: w.a, end: w.b, step: w.step }, expected: out(w) },
+      hint: 'Start i at start, keep going while i <= end, and add step each time.'
     };
   }},
   // ---------------- Accumulators ----------------
@@ -267,26 +279,29 @@ const PROBLEM_TYPES = [
     };
   }},
   { id: 'summultiples', topic: 'Accumulators', title: 'Write: sum of multiples', kind: 'write', make(r) {
-    const k = r.int(2, 6), n = r.int(30, 80), last = Math.floor(n / k) * k;
-    let total = 0; for (let i = k; i <= n; i += k) total += i;
+    const pickVals = () => ({ k: r.int(2, 6), n: r.int(30, 80) });
+    const v = pickVals(); let w = pickVals(); while (w.k === v.k) w = pickVals();
+    const sum = x => { let t = 0; for (let i = x.k; i <= x.n; i += x.k) t += i; return String(t); };
     return {
-      prompt: `Use a for loop to add up every multiple of ${k} from ${k} to ${n}. Print only the total.`,
-      starter: program(['int total = 0;', STARTER_NOTE, '', 'System.out.println(total);']),
-      ref: program(['int total = 0;', `for (int i = ${k}; i <= ${n}; i += ${k}) {`, '    total += i;', '}', 'System.out.println(total);']),
-      expected: String(total),
-      hint: `Count by ${k}s starting at ${k}, and add each number to total. The last multiple of ${k} that isn't past ${n} is ${last}.`
+      prompt: `Use a for loop to add up every multiple of k from k up to limit (here, the multiples of ${v.k} up to ${v.n}). Print only the total. Use the variables, so your loop still works if their values change.`,
+      starter: program([`int k = ${v.k};`, `int limit = ${v.n};`, 'int total = 0;', STARTER_NOTE, '', 'System.out.println(total);']),
+      ref: program([`int k = ${v.k};`, `int limit = ${v.n};`, 'int total = 0;', 'for (int i = k; i <= limit; i += k) {', '    total += i;', '}', 'System.out.println(total);']),
+      expected: sum(v),
+      hidden: { values: { k: w.k, limit: w.n }, expected: sum(w) },
+      hint: `Count by k starting at k, and add each number to total. Here, the last multiple of ${v.k} that isn't past ${v.n} is ${Math.floor(v.n / v.k) * v.k}.`
     };
   }},
   { id: 'countif', topic: 'Accumulators', title: 'Write: counting with a condition', kind: 'write', make(r) {
-    const p = r.pick([3, 4, 5, 6, 7]); const q = r.pick([9, 11, 13].filter(x => x % p));
-    const n = r.int(50, 150);
-    let count = 0; for (let i = 1; i <= n; i++) if (i % p === 0 || i % q === 0) count++;
+    const pickVals = () => { const p = r.pick([3, 4, 5, 6, 7]); return { p, q: r.pick([9, 11, 13].filter(x => x % p)), n: r.int(50, 150) }; };
+    const v = pickVals(); let w = pickVals(); while (w.p === v.p && w.q === v.q) w = pickVals();
+    const cnt = x => { let c = 0; for (let i = 1; i <= x.n; i++) if (i % x.p === 0 || i % x.q === 0) c++; return String(c); };
     return {
-      prompt: `Use a for loop to count how many numbers from 1 to ${n} are divisible by ${p} or by ${q}. Print only the count.`,
-      starter: program(['int count = 0;', STARTER_NOTE, '', 'System.out.println(count);']),
-      ref: program(['int count = 0;', `for (int i = 1; i <= ${n}; i++) {`, `    if (i % ${p} == 0 || i % ${q} == 0) {`, '        count++;', '    }', '}', 'System.out.println(count);']),
-      expected: String(count),
-      hint: `Loop i from 1 to ${n}. Use i % ${p} == 0 || i % ${q} == 0 to decide when to add 1.`
+      prompt: `Use a for loop to count how many numbers from 1 to limit are divisible by a or by b (here, by ${v.p} or ${v.q}, up to ${v.n}). Print only the count. Use the variables, so your loop still works if their values change.`,
+      starter: program([`int limit = ${v.n};`, `int a = ${v.p};`, `int b = ${v.q};`, 'int count = 0;', STARTER_NOTE, '', 'System.out.println(count);']),
+      ref: program([`int limit = ${v.n};`, `int a = ${v.p};`, `int b = ${v.q};`, 'int count = 0;', 'for (int i = 1; i <= limit; i++) {', '    if (i % a == 0 || i % b == 0) {', '        count++;', '    }', '}', 'System.out.println(count);']),
+      expected: cnt(v),
+      hidden: { values: { limit: w.n, a: w.p, b: w.q }, expected: cnt(w) },
+      hint: 'Loop i from 1 to limit. Use i % a == 0 || i % b == 0 to decide when to add 1.'
     };
   }},
   // ---------------- String loops ----------------
@@ -311,13 +326,16 @@ const PROBLEM_TYPES = [
     };
   }},
   { id: 'everyother', topic: 'String loops', title: 'Write: skipping characters', kind: 'write', make(r) {
-    const w = r.pick(WORDS.filter(x => x.length >= 6)), from = r.pick([0, 1]);
-    let out = ''; for (let i = from; i < w.length; i += 2) out += w[i];
+    const long = WORDS.filter(x => x.length >= 6);
+    const w = r.pick(long), from = r.pick([0, 1]);
+    let w2 = r.pick(long); while (w2 === w) w2 = r.pick(long);
+    const out = word => { let o = ''; for (let i = from; i < word.length; i += 2) o += word[i]; return o; };
     return {
-      prompt: `Use a for loop to print every other character of s, starting with index ${from}, all on one line.`,
+      prompt: `Use a for loop to print every other character of s, starting with index ${from}, all on one line. Your loop should work for any word stored in s.`,
       starter: program([`String s = "${w}";`, STARTER_NOTE, '', 'System.out.println();']),
       ref: program([`String s = "${w}";`, `for (int i = ${from}; i < s.length(); i += 2) {`, '    System.out.print(s.charAt(i));', '}', 'System.out.println();']),
-      expected: out,
+      expected: out(w),
+      hidden: { values: { s: w2 }, expected: out(w2) },
       hint: `Start at ${from}, add 2 each time, and keep going while i < s.length(). Use print, not println, inside the loop.`
     };
   }},
@@ -347,18 +365,20 @@ const PROBLEM_TYPES = [
   }},
   { id: 'numberpattern', topic: 'Nested loops', title: 'Write: number patterns', kind: 'write', make(r) {
     const h = r.int(3, 6), style = r.pick(['up', 'repeat', 'down']);
+    let h2 = r.int(3, 7); while (h2 === h) h2 = r.int(3, 7);
     const row = k => style === 'repeat' ? String(k).repeat(k)
       : Array.from({ length: k }, (_, j) => style === 'up' ? j + 1 : k - j).join('');
-    const rows = []; for (let k = 1; k <= h; k++) rows.push(row(k));
+    const pattern = n => Array.from({ length: n }, (_, k) => row(k + 1)).join('\n');
     return {
-      prompt: 'Use nested for loops to print this pattern exactly:\n' + rows.join('\n'),
-      starter: program(['// Write your nested for loops here', '']),
-      ref: program([`for (int r = 1; r <= ${h}; r++) {`, style === 'down' ? '    for (int c = r; c >= 1; c--) {' : '    for (int c = 1; c <= r; c++) {',
+      prompt: `Use nested for loops to print this pattern, with one row for each value from 1 to rows. When rows is ${h}, it looks like this:\n` + pattern(h),
+      starter: program([`int rows = ${h};`, '// Write your nested for loops here', '']),
+      ref: program([`int rows = ${h};`, 'for (int r = 1; r <= rows; r++) {', style === 'down' ? '    for (int c = r; c >= 1; c--) {' : '    for (int c = 1; c <= r; c++) {',
         `        System.out.print(${style === 'repeat' ? 'r' : 'c'});`, '    }', '    System.out.println();', '}']),
-      expected: rows.join('\n'),
-      hint: `The outer loop picks the row (1 to ${h}). The inner loop runs once per number on that row and prints ${style === 'repeat' ? 'the row number' : style === 'down' ? 'from the row number down to 1' : 'from 1 up to the row number'}. println() ends each row.`
+      expected: pattern(h),
+      hidden: { values: { rows: h2 }, expected: pattern(h2) },
+      hint: `The outer loop picks the row (1 to rows). The inner loop runs once per number on that row and prints ${style === 'repeat' ? 'the row number' : style === 'down' ? 'from the row number down to 1' : 'from 1 up to the row number'}. println() ends each row.`
     };
-  }}
+  }},
 ];
 
 const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops'];
@@ -589,7 +609,7 @@ async function readFile(path) {
 // Step 1 compiles the student's code exactly as written, so compiler messages match their IDE.
 // Step 2 compiles a copy with a "loop guard" added to each loop, then runs that copy.
 // The guard stops any loop after a few seconds, because an endless loop would freeze the page.
-function runJava(source) {
+function runJava(source, opts = {}) {
   return enqueue(async () => {
     const compile = async code => {
       const dir = '/files/cj/s' + Date.now() + '_' + (Java.n++);
@@ -597,10 +617,11 @@ function runJava(source) {
       const c = await readFile(dir + '/compile.txt');
       return { dir, status: c.slice(0, c.indexOf('\n')), text: c.slice(c.indexOf('\n') + 1) };
     };
-    const first = await compile(source);
-    if (first.status !== 'OK') return { stage: 'compile', status: first.status, output: '', error: first.text.trim() };
+    const first = opts.skipPlain ? null : await compile(source);
+    if (first && first.status !== 'OK') return { stage: 'compile', status: first.status, output: '', error: first.text.trim() };
     const guarded = await compile(addLoopGuards(source));
-    const dir = guarded.status === 'OK' ? guarded.dir : first.dir;   // rare: guarded copy fails, so run the original
+    if (!first && guarded.status !== 'OK') return { stage: 'compile', status: guarded.status, output: '', error: guarded.text.trim() };
+    const dir = guarded.status === 'OK' || !first ? guarded.dir : first.dir;   // rare: guarded copy fails, so run the original
     if (guarded.status !== 'OK') console.warn('Loop guard could not be added:', guarded.text);
     await cheerpjRunMain('QuizHarness', '/files/', 'run', dir, dir + '/run.txt', String(RUN_LIMIT_MS));
     const r = await readFile(dir + '/run.txt');
@@ -734,6 +755,38 @@ function consoleHTML(res) {
 
 const javaDown = () => 'Java could not load on this device. It needs internet, and your school\'s web filter must allow cjrtnc.leaningtech.com. Tracing questions still work.' + (Java.problem ? ' (Details: ' + Java.problem + ')' : '');
 
+
+/* ---------- checking how a writing answer was made ---------- */
+// Removes comments, so "// for (" in a comment doesn't count as a loop.
+const noComments = code => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const declPattern = name => new RegExp('((?:int|String)\\s+' + name + '\\s*=\\s*)("(?:\\\\.|[^"\\\\])*"|-?\\d+)(\\s*;)');
+
+// Puts new values into the given variables (like int rows = 4;). Lists any variable that's missing.
+function setValues(code, values) {
+  const missing = [];
+  for (const [name, val] of Object.entries(values)) {
+    const re = declPattern(name);
+    if (!re.test(code)) missing.push(name);
+    else code = code.replace(re, (m, a, b, c) => a + (typeof val === 'string' ? JSON.stringify(val) : String(val)) + c);
+  }
+  return { code, missing };
+}
+
+// True when the answer itself is typed into the code, like println("bokee") or println(408).
+function answerTypedIn(code, q) {
+  let c = noComments(code);
+  if (q.hidden) for (const name of Object.keys(q.hidden.values)) c = c.replace(declPattern(name), '');
+  const lines = clean(q.expected);
+  const literals = c.match(/"(?:\\.|[^"\\])*"/g) || [];
+  if (lines.length === 1) {
+    const ans = lines[0];
+    if (/^-?\d+$/.test(ans)) return new RegExp('(^|[^\\w.])' + ans + '(?![\\w.])').test(c.replace(/"(?:\\.|[^"\\])*"/g, '""')) || literals.some(l => l.includes(ans));
+    return ans.length >= 3 && literals.some(l => l.includes(ans));
+  }
+  // Several lines: flag a String that holds a whole row of the answer (2+ characters).
+  return lines.some(line => line.length >= 2 && literals.some(l => l.slice(1, -1) === line));
+}
+
 /* ======================================================================
    SCREENS
    Practice: endless new problems, cycling through the problem types.
@@ -752,7 +805,7 @@ function newAttempt(mode) {
     const set = PROBLEM_TYPES.map(t => ({ type: t.id, seed: newSeed() }));
     S = { mode, i: 0, set, ans: set.map(inst => blankAnswer(makeProblem(inst))) };
   } else {
-    S = { mode, topic: 'all', k: -1, stats: { tried: 0, solved: 0, firstTry: 0 } };
+    S = { mode, topic: 'all', k: -1, stats: { tried: 0, solved: 0, firstTry: 0 }, history: [] };
     nextPractice(false);
     return;
   }
@@ -760,9 +813,22 @@ function newAttempt(mode) {
   showQuestion();
 }
 
+// Practice: remembers how each finished problem went, for the summary screen.
+// result is 'first' (right on the first try), 'later' (right after retries), 'shown' (answer shown) or 'unsolved'.
+function logPractice(result) {
+  S.history = S.history || [];
+  S.history.push({ type: S.cur.type, result });
+  if (S.history.length > 500) S.history.shift();
+}
+// Counts a problem the student tried but left without solving.
+function leavePractice() {
+  if (S.a && S.a.tries > 0 && !S.a.done && !S.a.logged) { logPractice('unsolved'); S.a.logged = true; }
+}
+
 // Practice: move on to the next problem type (or a new version of the same type).
 function practiceTypes() { return PROBLEM_TYPES.filter(t => S.topic === 'all' || t.topic === S.topic); }
 function nextPractice(sameType) {
+  leavePractice();
   const list = practiceTypes();
   if (!sameType) S.k++;
   const type = sameType ? S.cur.type : list[S.k % list.length].id;
@@ -862,8 +928,10 @@ function showQuestion() {
   const nav = check
     ? `<button id="prevBtn" ${S.i === 0 ? 'disabled' : ''}>Back</button>
        <button id="homeBtn">Menu</button>
+       ${S.finished ? '<button id="resultsBtn">See results</button>' : ''}
        <button class="main" id="nextBtn">${S.i === S.set.length - 1 ? 'See results' : 'Next'}</button>`
     : `<button id="homeBtn">Menu</button>
+       <button id="doneBtn">Done practicing</button>
        <button id="anotherBtn">Try another like this</button>
        <button class="main" id="nextBtn">Next problem</button>`;
   app.innerHTML = `
@@ -889,9 +957,11 @@ function wireQuestion(q, a) {
   if (S.mode === 'check') {
     $('prevBtn').onclick = () => { S.i--; save(); showQuestion(); };
     $('nextBtn').onclick = () => { if (S.i === S.set.length - 1) showResults(); else { S.i++; save(); showQuestion(); } };
+    if ($('resultsBtn')) $('resultsBtn').onclick = () => showResults();
   } else {
     $('nextBtn').onclick = () => nextPractice(false);
     $('anotherBtn').onclick = () => nextPractice(true);
+    $('doneBtn').onclick = () => { leavePractice(); save(); showPracticeSummary(); };
     $('topicSel').onchange = e => { S.topic = e.target.value; S.k = -1; nextPractice(false); };
   }
 
@@ -922,15 +992,34 @@ function wireQuestion(q, a) {
         $('fb').innerHTML = '<div class="fb bad"><h3>✗ It doesn\'t compile yet</h3>Read the compiler message above, fix that line, and try again. This didn\'t use up your try.</div>';
         return;
       }
-      const usesFor = /\bfor\s*\(/.test(ed.value);
-      const ok = res.status === 'OK' && same(res.output, q.expected) && usesFor;
-      a.noFor = !usesFor && res.status === 'OK' && same(res.output, q.expected);
+      // Checks, in order: the output, a real for loop, no typed-in answer, then a hidden test with new values.
+      a.why = null; a.hiddenInfo = null;
+      const outputOk = res.status === 'OK' && same(res.output, q.expected);
+      if (outputOk && !/\bfor\s*\(/.test(noComments(ed.value))) a.why = 'noFor';
+      else if (outputOk && answerTypedIn(ed.value, q)) a.why = 'typedIn';
+      else if (outputOk && q.hidden) {
+        const swap = setValues(ed.value, q.hidden.values);
+        if (swap.missing.length) a.why = 'missingVar', a.hiddenInfo = { missing: swap.missing };
+        else {
+          const box = $('console');
+          box.insertAdjacentHTML('beforeend', '\n<span class="note">Hidden test: running your code with different values…</span>');
+          const h = await runJava(swap.code, { skipPlain: true });
+          const passed = h.stage === 'run' && h.status === 'OK' && same(h.output, q.hidden.expected);
+          const shown = Object.entries(q.hidden.values).map(([k, v]) => `${k} = ${typeof v === 'string' ? JSON.stringify(v) : v}`).join(', ');
+          box.lastElementChild.remove();
+          box.insertAdjacentHTML('beforeend', `<span class="note">Hidden test with ${esc(shown)}: ${passed ? 'passed ✓' : 'failed ✗'}</span>`);
+          a.lastConsole = box.innerHTML;
+          if (!passed) { a.why = 'hidden'; a.hiddenInfo = { shown, expected: q.hidden.expected, got: h.stage === 'run' ? h.output : '(did not compile with the new values)' }; }
+        }
+      }
+      const ok = outputOk && !a.why;
+      if (!outputOk) a.why = null;
       grade(q, a, ok, res.output);
     };
   }
   if ($('revealBtn')) $('revealBtn').onclick = () => {
     a.done = true; a.correct = false; a.revealed = true;
-    if (S.mode === 'practice') S.stats.tried++;
+    if (S.mode === 'practice') { S.stats.tried++; logPractice('shown'); }
     save(); showQuestion();
   };
 }
@@ -944,6 +1033,7 @@ function grade(q, a, ok, given) {
   if (S.mode === 'practice' && a.done) {
     S.stats.tried++; S.stats.solved++;
     if (a.firstTry) S.stats.firstTry++;
+    logPractice(a.firstTry ? 'first' : 'later');
   }
   save();
   showQuestion();
@@ -958,6 +1048,18 @@ function diffHTML(expected, given, givenLabel) {
     return `<p class="${l !== other[k] ? 'x' : ''}">${esc(l) || ' '}</p>`;
   }).join('');
   return `<div class="diff"><div><h4>Expected</h4>${col(e, g)}</div><div><h4>${givenLabel}</h4>${col(g, e)}</div></div>`;
+}
+
+// Explains why matching output still wasn't accepted.
+function whyText(a) {
+  if (a.why === 'noFor') return 'The output matches, but this problem asks you to use a for loop.';
+  if (a.why === 'typedIn') return 'The output matches, but the answer is typed straight into your code. Let the loop work it out.';
+  if (a.why === 'missingVar') return `The output matches, but please keep the starter line for ${a.hiddenInfo.missing.join(', ')} and use ${a.hiddenInfo.missing.length > 1 ? 'those variables' : 'that variable'} in your loop.`;
+  if (a.why === 'hidden') return `The output matches for this example, but not when the values change (we tried ${esc(a.hiddenInfo.shown)}). Make sure your loop uses the variables, not typed-in numbers or words.`;
+  return '';
+}
+function whyDiff(a) {
+  return a.why === 'hidden' ? diffHTML(a.hiddenInfo.expected, a.hiddenInfo.got, 'Your output') : '';
 }
 
 function showFeedback(q, a, given) {
@@ -975,14 +1077,13 @@ function showFeedback(q, a, given) {
     return;
   }
   if (S.mode === 'check' && a.done) {
-    fb.innerHTML = `<div class="fb bad"><h3>✗ Not quite</h3>${a.noFor ? 'The output matches, but this question asks you to use a for loop.' : 'Lines that differ are highlighted.'}${diffHTML(q.expected, given || '', label)}<p style="margin:10px 0 0"><b>Locked:</b> Check-in gives one try per question. Click <b>Next</b> to keep going.</p></div>`;
+    fb.innerHTML = `<div class="fb bad"><h3>✗ Not quite</h3>${whyText(a) || 'Lines that differ are highlighted.'}${a.why ? whyDiff(a) : diffHTML(q.expected, given || '', label)}<p style="margin:10px 0 0"><b>Locked:</b> Check-in gives one try per question. Click <b>Next</b> to keep going.</p></div>`;
     return;
   }
   // Practice mode, wrong answer: show the hint and let them try again.
   fb.innerHTML = `<div class="fb bad"><h3>✗ Not yet. Try again</h3>
-    ${a.noFor ? '<p>The output matches, but this question asks you to use a for loop.</p>' : ''}
-    <p><b>Hint:</b> ${esc(q.hint)}</p>
-    ${q.kind === 'trace' ? '<p class="small" style="color:inherit">Fix your answer above, then check again.</p>' : diffHTML(q.expected, given || '', label)}</div>`;
+    ${whyText(a) ? `<p>${whyText(a)}</p>` : `<p><b>Hint:</b> ${esc(q.hint)}</p>`}
+    ${q.kind === 'trace' ? '<p class="small" style="color:inherit">Fix your answer above, then check again.</p>' : (a.why ? whyDiff(a) : diffHTML(q.expected, given || '', label))}</div>`;
 }
 
 // Compiles and runs code, showing the result in a console box. Returns the result, or null if Java is unavailable.
@@ -1042,6 +1143,7 @@ function insert(ed, text) {
 }
 
 function showResults() {
+  S.finished = true;
   save();
   const all = S.set.map((inst, k) => ({ q: makeProblem(inst), a: S.ans[k], k }));
   const right = all.filter(x => x.a.correct).length;
@@ -1064,15 +1166,151 @@ function showResults() {
       }).join('')}</div>
       ${missed.length ? `<div class="missed"><h2>To review</h2><ul>${missed.map(x => `<li><a href="#" data-k="${x.k}">Problem ${x.k + 1}</a>: ${esc(x.q.title)}</li>`).join('')}</ul></div>` : '<p style="margin-top:20px"><b>Every problem correct. Nice work.</b></p>'}
       <div class="row" style="margin-top:22px">
-        <button class="main" id="againBtn">Start over</button>
+        <button class="main" id="pdfBtn">Download results (PDF)</button>
         <button id="backBtn">Back to problems</button>
+        <button id="againBtn">Start over</button>
+      </div>
+      <p class="small" id="pdfNote" style="margin-top:10px">The PDF lists each missed problem with your answer and space to fix it.</p>
+    </div>
+  </section>`;
+  app.querySelectorAll('[data-k]').forEach(link => link.onclick = e => { e.preventDefault(); S.i = +link.dataset.k; save(); showQuestion(); });
+  $('againBtn').onclick = () => {
+    const b = $('againBtn');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to erase these results'; return; }
+    clearSaved(); S = null; showStart();
+  };
+  $('backBtn').onclick = () => showQuestion();
+  $('pdfBtn').onclick = () => downloadResults(all, right);
+}
+
+
+// Practice summary: how each problem type went, and what to practice next.
+function showPracticeSummary() {
+  const h = S.history || [];
+  const rows = PROBLEM_TYPES.map(t => {
+    const mine = h.filter(x => x.type === t.id);
+    const n = r => mine.filter(x => x.result === r).length;
+    return { t, tried: mine.length, first: n('first'), later: n('later'), missed: n('shown') + n('unsolved') };
+  }).filter(r => r.tried > 0);
+  const total = h.length, solved = h.filter(x => x.result === 'first' || x.result === 'later').length;
+  const firstTry = h.filter(x => x.result === 'first').length;
+  // Worth more practice: any type with a miss, or solved only after retries.
+  const focus = rows.filter(r => r.missed > 0 || r.later > r.first).sort((a, b) => (b.missed - a.missed) || (b.later - a.later));
+  app.innerHTML = `
+  <section class="wrap score">
+    <div class="big">
+      <div class="num">${solved}/${total}</div>
+      <p style="margin-top:10px;font-weight:600">Practice problems solved</p>
+      <p>${firstTry} right on the first try.</p>
+      <p class="small" style="color:#24302a">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    </div>
+    <div>
+      <h2>By problem type</h2>
+      ${rows.length ? `<div class="scroll"><table class="stack sum">
+        <thead><tr><th>Problem type</th><th>Tried</th><th>First try</th><th>After retries</th><th>Not solved</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td><b>${esc(r.t.title)}</b><br><span class="small">${esc(r.t.topic)}</span></td><td data-l="Tried">${r.tried}</td><td data-l="First try">${r.first}</td><td data-l="After retries">${r.later}</td><td data-l="Not solved" class="${r.missed ? 'miss' : ''}">${r.missed}</td></tr>`).join('')}</tbody>
+      </table></div>` : '<p>You haven\'t finished any problems yet.</p>'}
+      ${focus.length ? `<div class="missed"><h2>Worth more practice</h2><ul class="focus">${focus.map(r => `<li><span><b>${esc(r.t.title)}</b> <span class="small">${esc(r.t.topic)}</span></span><button data-type="${r.t.id}">Practice this</button></li>`).join('')}</ul></div>`
+        : rows.length ? '<p style="margin-top:20px"><b>Every problem type solved on the first try. Nice work.</b></p>' : ''}
+      <div class="row" style="margin-top:22px">
+        <button class="main" id="keepBtn">Keep practicing</button>
+        <button id="menuBtn">Menu</button>
+        <button id="clearBtn">Start over</button>
       </div>
       <p class="small" style="margin-top:10px">Take a screenshot of this screen if your teacher asks for it.</p>
     </div>
   </section>`;
-  app.querySelectorAll('[data-k]').forEach(link => link.onclick = e => { e.preventDefault(); S.i = +link.dataset.k; save(); showQuestion(); });
-  $('againBtn').onclick = () => { clearSaved(); S = null; showStart(); };
-  $('backBtn').onclick = () => showQuestion();
+  app.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { S.cur = { type: b.dataset.type }; S.a = null; nextPractice(true); });
+  $('keepBtn').onclick = () => showQuestion();
+  $('menuBtn').onclick = () => showStart();
+  $('clearBtn').onclick = () => {
+    const b = $('clearBtn');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to erase this summary'; return; }
+    clearSaved(); S = null; showStart();
+  };
+}
+
+
+/* ---------- results as a PDF ---------- */
+// Loads the PDF maker (jsPDF) only when someone asks for a PDF.
+function loadPdfMaker() {
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  return new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    sc.onload = () => ok(window.jspdf.jsPDF);
+    sc.onerror = () => fail(new Error('PDF maker could not load'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function downloadResults(all, right) {
+  const note = $('pdfNote');
+  let PDF;
+  try { PDF = await loadPdfMaker(); }
+  catch (e) { note.textContent = 'Could not make the PDF (no internet?). Use your browser\'s Print and choose Save as PDF instead.'; return; }
+  const doc = new PDF({ unit: 'pt', format: 'letter' });
+  const L = 54, W = 504, BOTTOM = 738;
+  let y = 60;
+  const room = h => { if (y + h > BOTTOM) { doc.addPage(); y = 60; } };
+  // Writes wrapped text and moves down the page.
+  const write = (str, { size = 11, bold = false, mono = false, gap = 4, color = 20 } = {}) => {
+    doc.setFont(mono ? 'courier' : 'helvetica', bold ? 'bold' : 'normal');
+    doc.setFontSize(size); doc.setTextColor(color);
+    const lines = doc.splitTextToSize(String(str).replace(/\t/g, '    '), W);
+    for (const line of lines) { room(size * 1.35); doc.text(line, L, y + size); y += size * 1.35; }
+    y += gap;
+  };
+  // A shaded box of code or a student's answer.
+  const box = (str, label) => {
+    write(label, { size: 10, bold: true, gap: 2, color: 70 });
+    doc.setFont('courier', 'normal'); doc.setFontSize(10);
+    const lines = doc.splitTextToSize(str || '(no answer)', W - 16);
+    let k = 0;
+    while (k < lines.length) {
+      room(30);
+      const fit = Math.max(1, Math.min(lines.length - k, Math.floor((BOTTOM - y - 12) / 13)));
+      doc.setFillColor(242, 243, 245); doc.rect(L, y, W, fit * 13 + 12, 'F');
+      doc.setTextColor(20);
+      for (let j = 0; j < fit; j++) doc.text(lines[k + j], L + 8, y + 16 + j * 13);
+      y += fit * 13 + 12; k += fit;
+      if (k < lines.length) { doc.addPage(); y = 60; }
+    }
+    y += 10;
+  };
+  const date = new Date();
+  const dateText = date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  write('Java for-loop check-in', { size: 20, bold: true, gap: 8 });
+  write('Name: ________________________________     ' + dateText, { size: 11, gap: 10 });
+  write(`Score: ${right} / ${all.length}`, { size: 14, bold: true, gap: 4 });
+  write(TOPICS.map(t => { const qs = all.filter(x => x.q.topic === t); return `${t} ${qs.filter(x => x.a.correct).length}/${qs.length}`; }).join('   |   '), { size: 10, gap: 14, color: 70 });
+
+  const missed = all.filter(x => !x.a.correct);
+  if (!missed.length) write('No problems to fix. Nice work!', { size: 12, bold: true });
+  else write('Problems to fix', { size: 15, bold: true, gap: 8 });
+  for (const { q, a, k } of missed) {
+    room(120);
+    doc.setDrawColor(210); doc.line(L, y, L + W, y); y += 10;
+    write(`Problem ${k + 1}: ${q.title}  (${q.topic})`, { size: 12, bold: true, gap: 4 });
+    write(q.prompt, { size: 11, gap: 6 });
+    if (q.kind === 'trace') {
+      box(q.code, 'Code');
+      box(a.text.trim(), 'Your answer');
+    } else {
+      const untouched = a.code.trim() === (q.starter || '').trim();
+      box(untouched ? '(not attempted)' : a.code, 'Your code');
+      if (a.lastOutput !== undefined && !untouched) box(clean(a.lastOutput).join('\n') || '(nothing was printed)', 'What it printed');
+      const why = whyText(a).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+      if (why) write('Note: ' + why, { size: 10, gap: 8, color: 70 });
+    }
+    write('Your fix, and what went wrong:', { size: 10, bold: true, gap: 6, color: 70 });
+    for (let n = 0; n < 7; n++) { room(24); y += 22; doc.setDrawColor(190); doc.line(L, y, L + W, y); }
+    y += 18;
+  }
+  const pad = n => String(n).padStart(2, '0');
+  doc.save(`for-loop-check-in-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.pdf`);
+  note.textContent = 'Downloaded. Look for it in your Downloads folder.';
 }
 
 /* ---------- start ---------- */
