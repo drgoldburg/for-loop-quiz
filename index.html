@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Java for-loop quiz</title>
+<meta name="claude:search" content="A practice quiz for AP Computer Science A students on Java for loops. Students trace loop code and predict its output, then write their own loops and run them with a real Java compiler in the browser. It looks like a code editor, with dark code panels, a practice mode with hints and a one-try check-in mode with a score screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ===== Colors and basic look ===== */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b0d10);
+  --ink:light-dark(#111111,#eef0f2);
+  --soft:light-dark(#5b6168,#a3a9b0);
+  --line:light-dark(#e3e5e8,#262a30);
+  --panel:light-dark(#f5f6f7,#14171b);
+  --mint:#b8f5d0;
+  --mint-ink:#0d5c35;
+  --code-bg:#0f1115;
+  --code-ink:#e6e6e6;
+  --bad:light-dark(#ffe1de,#3a1714);
+  --bad-ink:light-dark(#8a1c12,#ffb4aa);
+  --good:light-dark(#dcfae8,#0f2e1e);
+  --good-ink:light-dark(#0d5c35,#8ff0b8);
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+/* Show code exactly as typed: no joined symbols like ≤ for <= */
+pre,code,textarea,.console,.diff,.ide,.diff p{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px)}
+p{margin:0 0 .8em}
+a{color:var(--ink);text-underline-offset:3px}
+button{font:inherit;cursor:pointer;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:600}
+button.main{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2f7dff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Top bar ===== */
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px;margin-right:auto}
+.pill{font-size:13px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);display:inline-flex;gap:6px;align-items:center}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:#c9a400}
+.pill.ok .dot{background:#18a957}.pill.fail .dot{background:#d33a2c}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.toggle input{width:20px;height:20px}
+
+/* ===== Start screen ===== */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(28px,5vw,64px)}
+.hero .lead{font-size:18px;color:var(--soft);max-width:34em}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.mode{border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;background:var(--bg);min-height:0;display:block;font-weight:400}
+.mode:hover{border-color:var(--ink)}
+.mode b{display:block;font-size:19px;margin-bottom:4px}
+.mode span{color:var(--soft);font-size:15px}
+.mode.pick{background:var(--mint);border-color:var(--mint);color:#111}
+.mode.pick span{color:#24302a}
+.resume{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.topics li{font-size:14px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+
+/* ===== Code panels ===== */
+pre.code{background:var(--code-bg);color:var(--code-ink);font:15px/1.6 var(--mono);padding:16px 18px;border-radius:12px;margin:0;overflow-x:auto;tab-size:4}
+.code .k{color:#ff7ab2}.code .t{color:#7cc7ff}.code .s{color:#ffd479}.code .n{color:#b8f5d0}.code .c{color:#7d8590;font-style:italic}
+.ln{display:inline-block;width:2.2em;color:#555c66;user-select:none}
+.ide{border-radius:14px;overflow:hidden;background:var(--code-bg);box-shadow:0 18px 40px -20px rgba(0,0,0,.45)}
+.ide .bar{display:flex;gap:7px;padding:11px 14px;background:#1a1d23}
+.ide .bar i{width:11px;height:11px;border-radius:50%;background:#3a3f47}
+.ide .bar i:first-child{background:#ff5f57}.ide .bar i:nth-child(2){background:#febc2e}.ide .bar i:nth-child(3){background:#28c840}
+.ide .bar span{margin-left:10px;color:#8b929b;font:13px var(--mono)}
+.ide pre.code{border-radius:0}
+.ide .out{border-top:1px solid #262a30;padding:12px 18px;font:14px/1.6 var(--mono);color:var(--mint)}
+
+/* ===== Question screen ===== */
+.progress{display:flex;gap:4px;margin:18px 0 6px}
+.progress b{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.progress b.done{background:var(--ink)}.progress b.right{background:#18a957}.progress b.wrong{background:#d33a2c}.progress b.now{outline:2px solid #2f7dff;outline-offset:1px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--soft);font-size:14px;margin-bottom:14px}
+.meta .tag{background:var(--mint);color:#111;padding:2px 10px;border-radius:99px;font-weight:600}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:40px}
+.prompt{font-size:18px;margin-bottom:12px}
+label.lbl{display:block;font-weight:600;margin:0 0 6px}
+textarea{width:100%;font:16px/1.6 var(--mono);border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);color:var(--ink);resize:vertical;tab-size:4}
+textarea[readonly]{opacity:.6;cursor:not-allowed;resize:none}
+textarea.editor{background:var(--code-bg);color:var(--code-ink);border-color:#262a30;min-height:260px;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.small{font-size:13px;color:var(--soft)}
+.fb{border-radius:12px;padding:14px 16px;margin-top:14px}
+.fb.good{background:var(--good);color:var(--good-ink)}
+.fb.bad{background:var(--bad);color:var(--bad-ink)}
+.fb.info{background:var(--panel);border:1px solid var(--line)}
+.fb h3{margin:0 0 6px;font-size:17px}
+.diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.diff div{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 12px;font:14px/1.6 var(--mono);overflow-x:auto}
+.diff div p{margin:0;white-space:pre}
+.diff div p.x{background:#5a1d18;color:#ffd0ca}
+.diff h4{margin:0 0 4px;font:600 12px Inter,sans-serif;color:#9aa1aa}
+.console{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:12px 14px;font:14px/1.6 var(--mono);white-space:pre-wrap;margin-top:12px;max-height:320px;overflow:auto}
+.console .err{color:#ff9b91}.console .note{color:#8b929b}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+/* ===== Results ===== */
+.score{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;padding-block:clamp(24px,4vw,48px);align-items:start}
+.big{background:var(--mint);color:#111;border-radius:18px;padding:28px}
+.big .num{font:700 clamp(56px,9vw,96px)/1 "Space Grotesk",Inter,sans-serif}
+.bars{display:grid;gap:14px}
+.bars .b{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em;gap:10px;align-items:center}
+.bars .track{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bars .fill{height:100%;background:var(--ink)}
+.missed{margin-top:22px}
+.missed li{margin-bottom:6px}
+
+/* ===== Class mode: big text for the projector ===== */
+body.classmode{font-size:21px}
+body.classmode pre.code,body.classmode textarea,body.classmode .console,body.classmode .diff div{font-size:24px}
+body.classmode .prompt{font-size:26px}
+body.classmode .qgrid{grid-template-columns:minmax(0,1fr)}
+body.classmode .meta,body.classmode .small{font-size:17px}
+body.classmode button{min-height:54px;font-size:20px}
+
+/* ===== Narrow screens ===== */
+@media (max-width:820px){
+  .hero,.qgrid,.score{grid-template-columns:minmax(0,1fr)}
+  .modes{grid-template-columns:minmax(0,1fr)}
+  .diff{grid-template-columns:minmax(0,1fr)}
+  .bars .b{grid-template-columns:7em minmax(0,1fr) 3em}
+  pre.code,textarea{font-size:14px}
+}
+@media (prefers-reduced-motion:no-preference){.progress b{transition:background .2s}}
+
+/* Hidden spot for the Java engine's own window (it shows a license notice there) */
+#cj-display{position:absolute;left:-10000px;top:0;width:320px;height:120px;overflow:hidden}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">for-loop lab</div>
+    <span class="pill" id="javaPill" role="status" aria-live="polite"><span class="dot"></span><span id="javaText">Java: starting…</span></span>
+    <label class="toggle"><input type="checkbox" id="classToggle"> Class mode</label>
+  </div>
+</header>
+
+<main id="app"></main>
+<div id="cj-display" aria-hidden="true"></div>
+
+<!--
+  ======================================================================
+  THE QUESTIONS
+  Each question has:
+    id, topic, kind ("trace" or "write"), prompt, hint
+    trace questions: code (the full program) and expected (its real output)
+    write questions: starter (code students start from), ref (a model answer)
+                     and expected (the real output of ref)
+  Every "expected" was produced by running the code with real Java.
+  ======================================================================
+-->
+<script id="qdata" type="application/json">
+[
+ {"id":"b1","topic":"Loop basics","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 10; i > 0; i -= 3) {\n            System.out.println(i);\n        }\n    }\n}",
+  "expected":"10\n7\n4\n1",
+  "hint":"Write down i before each check. After 1, subtracting 3 gives -2, and -2 > 0 is false."},
+ {"id":"b2","topic":"Loop basics","kind":"trace",
+  "prompt":"What does this program print? Watch the boundary.",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 12; i += 4) {\n            System.out.println(i);\n        }\n    }\n}",
+  "expected":"0\n4\n8",
+  "hint":"When i reaches 12, is 12 < 12 true? The loop stops before printing it."},
+ {"id":"b3","topic":"Loop basics","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 3; i <= 9; i++) {\n            count++;\n        }\n        System.out.println(count);\n    }\n}",
+  "expected":"7",
+  "hint":"Count from 3 up to 9, including both ends. That's 9 - 3 + 1 numbers."},
+ {"id":"b4","topic":"Loop basics","kind":"write",
+  "prompt":"Use a for loop to print the even numbers from 2 to 20, including 20, one per line.",
+  "starter":"public class Main {\n    public static void main(String[] args) {\n        // Write your for loop here\n\n    }\n}",
+  "ref":"public class Main {\n    public static void main(String[] args) {\n        for (int i = 2; i <= 20; i += 2) {\n            System.out.println(i);\n        }\n    }\n}",
+  "expected":"2\n4\n6\n8\n10\n12\n14\n16\n18\n20",
+  "hint":"Start at 2, keep going while i <= 20, and add 2 each time."},
+ {"id":"a1","topic":"Accumulators","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 4; i++) {\n            sum += i * i;\n        }\n        System.out.println(sum);\n    }\n}",
+  "expected":"30",
+  "hint":"Add up 1×1, 2×2, 3×3 and 4×4."},
+ {"id":"a2","topic":"Accumulators","kind":"trace",
+  "prompt":"What does this program print? Track max in a table.",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        int max = 0;\n        for (int i = 1; i <= 6; i++) {\n            int v = (i * 7) % 10;\n            if (v > max) {\n                max = v;\n            }\n        }\n        System.out.println(max);\n    }\n}",
+  "expected":"8",
+  "hint":"v takes the values 7, 4, 1, 8, 5, 2. max only changes when v is bigger."},
+ {"id":"a3","topic":"Accumulators","kind":"write",
+  "prompt":"Use a for loop to add up every multiple of 3 from 3 to 50. Print only the total.",
+  "starter":"public class Main {\n    public static void main(String[] args) {\n        int total = 0;\n        // Write your for loop here\n\n        System.out.println(total);\n    }\n}",
+  "ref":"public class Main {\n    public static void main(String[] args) {\n        int total = 0;\n        for (int i = 3; i <= 50; i += 3) {\n            total += i;\n        }\n        System.out.println(total);\n    }\n}",
+  "expected":"408",
+  "hint":"Count by 3s, starting at 3, and add each number to total. The last multiple below 50 is 48."},
+ {"id":"a4","topic":"Accumulators","kind":"write",
+  "prompt":"Use a for loop to count how many numbers from 1 to 100 are divisible by 7 or by 11. Print only the count.",
+  "starter":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        // Write your for loop here\n\n        System.out.println(count);\n    }\n}",
+  "ref":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 1; i <= 100; i++) {\n            if (i % 7 == 0 || i % 11 == 0) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+  "expected":"22",
+  "hint":"Loop i from 1 to 100. Use i % 7 == 0 || i % 11 == 0 to decide when to add 1."},
+ {"id":"s1","topic":"String loops","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        String s = \"loops\";\n        for (int i = s.length() - 1; i >= 0; i--) {\n            System.out.print(s.charAt(i));\n        }\n        System.out.println();\n    }\n}",
+  "expected":"spool",
+  "hint":"The loop starts at the last index (4) and walks backward to 0."},
+ {"id":"s2","topic":"String loops","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        String word = \"banana\";\n        int count = 0;\n        for (int i = 0; i < word.length(); i++) {\n            if (word.substring(i, i + 1).equals(\"a\")) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+  "expected":"3",
+  "hint":"substring(i, i + 1) is the single letter at index i. How many letters in banana are \"a\"?"},
+ {"id":"s3","topic":"String loops","kind":"write",
+  "prompt":"Use a for loop to print every other character of s, starting with index 0, all on one line.",
+  "starter":"public class Main {\n    public static void main(String[] args) {\n        String s = \"computer\";\n        // Write your for loop here\n\n        System.out.println();\n    }\n}",
+  "ref":"public class Main {\n    public static void main(String[] args) {\n        String s = \"computer\";\n        for (int i = 0; i < s.length(); i += 2) {\n            System.out.print(s.charAt(i));\n        }\n        System.out.println();\n    }\n}",
+  "expected":"cmue",
+  "hint":"Start at 0, add 2 each time, and stop while i < s.length(). Use print, not println, inside the loop."},
+ {"id":"n1","topic":"Nested loops","kind":"trace",
+  "prompt":"What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        for (int r = 1; r <= 3; r++) {\n            for (int c = 1; c <= r; c++) {\n                System.out.print(\"*\");\n            }\n            System.out.println();\n        }\n    }\n}",
+  "expected":"*\n**\n***",
+  "hint":"On row r, the inner loop runs r times. println() ends each row."},
+ {"id":"n2","topic":"Nested loops","kind":"trace",
+  "prompt":"How many times does count++ run? What does this program print?",
+  "code":"public class Main {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 0; i < 4; i++) {\n            for (int j = i; j < 4; j++) {\n                count++;\n            }\n        }\n        System.out.println(count);\n    }\n}",
+  "expected":"10",
+  "hint":"The inner loop runs 4 times when i is 0, then 3, then 2, then 1."},
+ {"id":"n3","topic":"Nested loops","kind":"write",
+  "prompt":"Use nested for loops to print this pattern exactly:\n1\n12\n123\n1234",
+  "starter":"public class Main {\n    public static void main(String[] args) {\n        // Write your nested for loops here\n\n    }\n}",
+  "ref":"public class Main {\n    public static void main(String[] args) {\n        for (int r = 1; r <= 4; r++) {\n            for (int c = 1; c <= r; c++) {\n                System.out.print(c);\n            }\n            System.out.println();\n        }\n    }\n}",
+  "expected":"1\n12\n123\n1234",
+  "hint":"The outer loop picks the row (1 to 4). The inner loop prints 1 up to the row number, then println() ends the row."}
+]
+</script>
+
+<!--
+  ======================================================================
+  THE JAVA HELPER
+  This small Java program runs inside the browser's Java engine.
+  It compiles student code with the real javac and runs it with a
+  3-second limit, capturing everything it prints.
+  ======================================================================
+-->
+<script id="harness" type="text/plain">
+import java.io.*;
+import java.lang.reflect.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+
+public class QuizHarness {
+    // Thrown when a program prints too much (usually an endless loop).
+    static class TooMuch extends Error {}
+
+    // Collects printed output, but stops after a size limit.
+    static class Limited extends ByteArrayOutputStream {
+        final int max;
+        Limited(int max) { this.max = max; }
+        public synchronized void write(int b) {
+            if (size() >= max) throw new TooMuch();
+            super.write(b);
+        }
+        public synchronized void write(byte[] b, int off, int len) {
+            if (size() + len > max) { super.write(b, off, Math.max(0, max - size())); throw new TooMuch(); }
+            super.write(b, off, len);
+        }
+    }
+
+    // args: mode ("compile" or "run"), folder, result file, then source code or time limit
+    public static void main(String[] a) throws Exception {
+        String status;
+        StringBuilder out = new StringBuilder();
+        try {
+            if (a[0].equals("compile")) status = compile(a[1], a[3], out);
+            else status = run(a[1], Long.parseLong(a[3]), out);
+        } catch (Throwable t) {
+            status = "INTERNAL";
+            out.append(t.toString());
+        }
+        Files.write(Paths.get(a[2]), (status + "\n" + out).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String compile(String dir, String src, StringBuilder out) throws Exception {
+        File d = new File(dir);
+        cleanSiblings(d);
+        d.mkdirs();
+        File f = new File(d, "Main.java");
+        Files.write(f.toPath(), src.getBytes(StandardCharsets.UTF_8));
+        StringWriter sw = new StringWriter();
+        int rc = com.sun.tools.javac.Main.compile(new String[] {
+            "-d", dir, "-encoding", "UTF-8", "-Xlint:none", "-Xmaxerrs", "5", f.getPath() },
+            new PrintWriter(sw, true));
+        out.append(sw.toString().replace(f.getAbsolutePath(), "Main.java").replace(f.getPath(), "Main.java"));
+        return rc == 0 ? "OK" : "ERROR";
+    }
+
+    // Removes old compiled attempts so storage doesn't fill up.
+    static void cleanSiblings(File d) {
+        File parent = d.getParentFile();
+        File[] list = parent == null ? null : parent.listFiles();
+        if (list == null) return;
+        for (File f : list) if (!f.getName().equals(d.getName())) deleteAll(f);
+    }
+    static void deleteAll(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteAll(k);
+        f.delete();
+    }
+
+    static String run(String dir, long ms, StringBuilder out) throws Exception {
+        Limited buf = new Limited(20000);
+        PrintStream ps = new PrintStream(buf, true, "UTF-8");
+        PrintStream oldOut = System.out, oldErr = System.err;
+        String[] st = { "OK" };
+        StringBuilder err = new StringBuilder();
+        // A fresh class loader each time, so the newest version of Main always runs.
+        URLClassLoader cl = new URLClassLoader(new URL[] { new File(dir).toURI().toURL() }, QuizHarness.class.getClassLoader());
+        Thread t = new Thread(() -> {
+            try {
+                Class<?> c = cl.loadClass("Main");
+                Method m = c.getMethod("main", String[].class);
+                m.invoke(null, (Object) new String[0]);
+            } catch (InvocationTargetException e) {
+                Throwable c = e.getCause();
+                if (c instanceof TooMuch) st[0] = "LIMIT";
+                else if (c instanceof ThreadDeath) st[0] = "TIMEOUT";
+                else { st[0] = "EXCEPTION"; describe(c, err); }
+            } catch (TooMuch e) {
+                st[0] = "LIMIT";
+            } catch (ThreadDeath e) {
+                st[0] = "TIMEOUT";
+            } catch (NoSuchMethodException e) {
+                st[0] = "EXCEPTION"; err.append("Error: Main needs a method  public static void main(String[] args)");
+            } catch (Throwable e) {
+                st[0] = "EXCEPTION"; describe(e, err);
+            }
+        });
+        t.setDaemon(true);
+        System.setOut(ps); System.setErr(ps);
+        try {
+            t.start();
+            t.join(ms);
+            if (t.isAlive()) {
+                st[0] = "TIMEOUT";
+                try { t.stop(); } catch (Throwable ignored) {}
+                t.join(500);
+                st[0] = "TIMEOUT";
+            }
+        } finally {
+            System.setOut(oldOut); System.setErr(oldErr);
+        }
+        ps.flush();
+        out.append(new String(buf.toByteArray(), StandardCharsets.UTF_8));
+        if (err.length() > 0) out.append("\u0000").append(err);
+        return st[0];
+    }
+
+    // Writes an exception the way Java prints it, keeping only lines from the student's code.
+    static void describe(Throwable c, StringBuilder err) {
+        err.append("Exception in thread \"main\" ").append(c.toString());
+        for (StackTraceElement s : c.getStackTrace())
+            if (s.getClassName().equals("Main") || s.getClassName().startsWith("Main$"))
+                err.append("\n\tat ").append(s.toString());
+    }
+}
+</script>
+
+<script>
+{
+/* ======================================================================
+   SETUP
+   ====================================================================== */
+const QUESTIONS = JSON.parse(document.getElementById('qdata').textContent);
+const TOPICS = ['Loop basics', 'Accumulators', 'String loops', 'Nested loops'];
+const SAVE_KEY = 'forLoopQuiz.v1';
+const RUN_LIMIT_MS = 3000;
+const app = document.getElementById('app');
+
+// Everything about the current attempt lives in S. It is saved on this device only.
+let S = null;
+
+/* ---------- small helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+// Makes outputs fair to compare: ignores spaces at line ends and blank lines at the end.
+function clean(text) {
+  const lines = String(text).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, ''));
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  while (lines.length && lines[0] === '') lines.shift();
+  return lines;
+}
+const same = (a, b) => clean(a).join('\n') === clean(b).join('\n');
+
+// Colors Java code like an IDE does.
+function highlight(code, numbered) {
+  const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*")|('(?:\\.|[^'\\\n])')|\b(public|class|static|void|for|if|else|while|new|return|true|false)\b|\b(int|double|boolean|String|char|System)\b|\b(\d+)\b/g;
+  let html = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    html += esc(code.slice(last, m.index));
+    const cls = m[1] ? 'c' : (m[2] || m[3]) ? 's' : m[4] ? 'k' : m[5] ? 't' : 'n';
+    html += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = re.lastIndex;
+  }
+  html += esc(code.slice(last));
+  if (!numbered) return html;
+  return html.split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${l}`).join('\n');
+}
+
+/* ---------- saving on this device ---------- */
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function loadSaved() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+/* ---------- class mode (big text) ---------- */
+const classToggle = $('classToggle');
+try { classToggle.checked = localStorage.getItem(SAVE_KEY + '.class') === '1'; } catch (e) {}
+document.body.classList.toggle('classmode', classToggle.checked);
+classToggle.addEventListener('change', () => {
+  document.body.classList.toggle('classmode', classToggle.checked);
+  try { localStorage.setItem(SAVE_KEY + '.class', classToggle.checked ? '1' : '0'); } catch (e) {}
+});
+
+/* ======================================================================
+   THE JAVA ENGINE (CheerpJ)
+   Loads real Java into the browser, then compiles and runs code.
+   ====================================================================== */
+const Java = { state: 'loading', seconds: null, queue: Promise.resolve(), n: 0 };
+let resolveReady;
+Java.ready = new Promise(r => (resolveReady = r));   // resolves to true (works) or false (failed)
+
+function setPill(state, text) {
+  const pill = $('javaPill');
+  pill.className = 'pill' + (state === 'ok' ? ' ok' : state === 'fail' ? ' fail' : '');
+  $('javaText').textContent = text;
+}
+
+// Runs Java jobs one at a time, in order.
+function enqueue(job) {
+  const p = Java.queue.then(job, job);
+  Java.queue = p.catch(() => {});
+  return p;
+}
+
+async function readFile(path) {
+  const blob = await cjFileBlob(path);
+  return await blob.text();
+}
+
+// Compiles and runs one program. Returns {stage, status, output, error}.
+function runJava(source) {
+  return enqueue(async () => {
+    const dir = '/files/cj/s' + Date.now() + '_' + (Java.n++);
+    await cheerpjRunMain('QuizHarness', '/files/', 'compile', dir, dir + '/compile.txt', source);
+    const c = await readFile(dir + '/compile.txt');
+    const cStatus = c.slice(0, c.indexOf('\n'));
+    const cText = c.slice(c.indexOf('\n') + 1);
+    if (cStatus !== 'OK') return { stage: 'compile', status: cStatus, output: '', error: cText.trim() };
+    await cheerpjRunMain('QuizHarness', '/files/', 'run', dir, dir + '/run.txt', String(RUN_LIMIT_MS));
+    const r = await readFile(dir + '/run.txt');
+    const rStatus = r.slice(0, r.indexOf('\n'));
+    const body = r.slice(r.indexOf('\n') + 1);
+    const cut = body.indexOf('\u0000');
+    return {
+      stage: 'run', status: rStatus,
+      output: cut < 0 ? body : body.slice(0, cut),
+      error: cut < 0 ? '' : body.slice(cut + 1)
+    };
+  });
+}
+
+async function startJava() {
+  const t0 = performance.now();
+  const slow = setTimeout(() => {
+    if (Java.state === 'loading') setPill('', 'Java: still loading (first time is slow)…');
+  }, 15000);
+  try {
+    await new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'https://cjrtnc.leaningtech.com/5.0/loader.js';
+      s.onload = ok;
+      s.onerror = () => fail(new Error('loader blocked'));
+      document.head.appendChild(s);
+    });
+    setPill('', 'Java: getting ready…');
+    await cheerpjInit({ version: 17, status: 'none' });
+    cheerpjCreateDisplay(320, 120, $('cj-display'));
+    // Compile the helper program once, with the real javac.
+    cheerpOSAddStringFile('/str/QuizHarness.java', $('harness').textContent);
+    const rc = await cheerpjRunMain('com.sun.tools.javac.Main', '/files/', '-d', '/files/', '/str/QuizHarness.java');
+    if (rc !== 0) throw new Error('helper did not compile (code ' + rc + ')');
+    // A warm-up run: proves compile + run both work.
+    const hello = await runJava('public class Main {\n    public static void main(String[] args) {\n        System.out.println("ready");\n    }\n}');
+    if (hello.output.trim() !== 'ready') throw new Error('warm-up failed: ' + hello.status + ' ' + hello.error);
+    Java.state = 'ok';
+    Java.seconds = Math.round((performance.now() - t0) / 100) / 10;
+    setPill('ok', `Java: ready (${Java.seconds}s)`);
+    resolveReady(true);
+  } catch (e) {
+    console.error('Java could not start:', e);
+    Java.state = 'fail';
+    Java.problem = String(e && e.message || e);
+    setPill('fail', 'Java: unavailable');
+    resolveReady(false);
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
+// Turns a run result into console text (HTML).
+function consoleHTML(res) {
+  if (res.stage === 'compile') {
+    if (res.status === 'INTERNAL') return `<span class="err">The Java helper had a problem: ${esc(res.error)}</span>`;
+    return `<span class="note">Compiler (javac) found a problem:</span>\n<span class="err">${esc(res.error)}</span>`;
+  }
+  let h = res.output ? esc(res.output) : '<span class="note">(nothing was printed)</span>';
+  if (res.status === 'EXCEPTION') h += `\n<span class="err">${esc(res.error)}</span>`;
+  if (res.status === 'TIMEOUT') h += `\n<span class="err">Stopped after ${RUN_LIMIT_MS / 1000} seconds. Is there an endless loop? Check the loop's condition and update.</span>`;
+  if (res.status === 'LIMIT') h += `\n<span class="err">Stopped: the program printed too much. Is there an endless loop? Check the loop's condition and update.</span>`;
+  if (res.status === 'INTERNAL') h += `\n<span class="err">The Java helper had a problem: ${esc(res.error)}</span>`;
+  return h;
+}
+
+const JAVA_DOWN = 'Java could not load on this device. It needs internet, and your school\'s web filter must allow cjrtnc.leaningtech.com. Tracing questions still work.';
+
+/* ======================================================================
+   SCREENS
+   ====================================================================== */
+function newAttempt(mode) {
+  S = { mode, i: 0, ans: {} };
+  QUESTIONS.forEach(q => (S.ans[q.id] = { text: '', code: q.starter || '', tries: 0, done: false, correct: false, firstTry: false, revealed: false }));
+  save();
+  showQuestion();
+}
+
+function showStart() {
+  const saved = loadSaved();
+  const doneCount = saved ? Object.values(saved.ans).filter(a => a.done).length : 0;
+  app.innerHTML = `
+  <section class="wrap hero">
+    <div>
+      <h1>Trace it. Write it. Run it.</h1>
+      <p class="lead">${QUESTIONS.length} questions on Java <code>for</code> loops, about 20 minutes. Predict what code prints, then write your own loops and run them with real Java.</p>
+      <ul class="topics">${TOPICS.map(t => `<li>${t}</li>`).join('')}</ul>
+      ${saved ? `
+      <div class="resume">
+        <p><b>You have a ${saved.mode === 'check' ? 'Check-in' : 'Practice'} quiz in progress</b> on this device: ${doneCount} of ${QUESTIONS.length} done.</p>
+        <div class="row"><button class="main" id="resumeBtn">Resume</button><button id="overBtn">Start over</button></div>
+      </div>` : ''}
+      <div class="modes">
+        <button class="mode pick" id="practiceBtn"><b>Practice</b><span>Unlimited tries. Hints after a wrong answer.</span></button>
+        <button class="mode" id="checkBtn"><b>Check-in</b><span>One try per question, then your score.</span></button>
+      </div>
+      <p class="small" style="margin-top:14px">No names, nothing sent anywhere. Progress is saved only in this browser. On a shared laptop, press Start over when you finish.</p>
+    </div>
+    <div class="ide" aria-hidden="true">
+      <div class="bar"><i></i><i></i><i></i><span>Main.java</span></div>
+      <pre class="code">${highlight('public class Main {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 3; i++) {\n            System.out.println("Loop " + i);\n        }\n    }\n}', true)}</pre>
+      <div class="out">Loop 1<br>Loop 2<br>Loop 3</div>
+    </div>
+  </section>`;
+  const confirmReplace = mode => {
+    if (saved && doneCount > 0) {
+      // A built-in confirmation, since pop-up dialogs aren't reliable.
+      const btn = mode === 'practice' ? $('practiceBtn') : $('checkBtn');
+      if (btn.dataset.sure !== '1') {
+        btn.dataset.sure = '1';
+        btn.querySelector('span').textContent = 'This erases your saved progress. Click again to start.';
+        return;
+      }
+    }
+    newAttempt(mode);
+  };
+  $('practiceBtn').onclick = () => confirmReplace('practice');
+  $('checkBtn').onclick = () => confirmReplace('check');
+  if (saved) {
+    $('resumeBtn').onclick = () => { S = saved; showQuestion(); };
+    $('overBtn').onclick = () => { clearSaved(); showStart(); };
+  }
+}
+
+function progressBar() {
+  return `<div class="progress" aria-hidden="true">${QUESTIONS.map((q, k) => {
+    const a = S.ans[q.id];
+    let c = a.done ? (a.correct ? 'right' : 'wrong') : '';
+    if (S.mode === 'check' && a.done) c = 'done';
+    return `<b class="${c}${k === S.i ? ' now' : ''}"></b>`;
+  }).join('')}</div>`;
+}
+
+function showQuestion() {
+  const q = QUESTIONS[S.i];
+  const a = S.ans[q.id];
+  const modeName = S.mode === 'check' ? 'Check-in' : 'Practice';
+  const left = q.kind === 'trace'
+    ? `<p class="prompt">${esc(q.prompt)}</p>
+       <div class="ide"><div class="bar"><i></i><i></i><i></i><span>Main.java</span></div><pre class="code">${highlight(q.code, true)}</pre></div>`
+    : `<p class="prompt" style="white-space:pre-line">${esc(q.prompt)}</p>
+       <label class="lbl" for="editor">Your code</label>
+       <textarea class="editor" id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" ${a.done ? 'readonly' : ''}>${esc(a.code)}</textarea>
+       <p class="small">Tab indents. Press Esc, then Tab, to move to the buttons.</p>`;
+  const right = q.kind === 'trace'
+    ? `<label class="lbl" for="answer">Exact output, one line per printed line</label>
+       <textarea id="answer" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" ${a.done ? 'readonly' : ''}>${esc(a.text)}</textarea>
+       <div class="row" style="margin-top:12px">
+         <button class="main" id="submitBtn" ${a.done ? 'disabled' : ''}>Check my answer</button>
+         <button id="runBtn" ${a.done ? '' : 'hidden'}>Run the real code</button>
+         ${S.mode === 'practice' && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show the answer</button>' : ''}
+       </div>`
+    : `<div class="row">
+         <button id="runBtn">Run</button>
+         <button class="main" id="submitBtn" ${a.done ? 'disabled' : ''}>Submit</button>
+         ${S.mode === 'practice' && !a.done && a.tries >= 2 ? '<button id="revealBtn">Show a model answer</button>' : ''}
+         ${!a.done ? '<button id="resetBtn">Reset code</button>' : ''}
+       </div>
+       <div class="console" id="console" aria-live="polite"><span class="note">Press Run to compile and run your code. Output appears here.</span></div>`;
+  app.innerHTML = `
+  <section class="wrap">
+    ${progressBar()}
+    <div class="meta"><span class="tag">${esc(q.topic)}</span><span>Question ${S.i + 1} of ${QUESTIONS.length}</span><span>${q.kind === 'trace' ? 'Tracing' : 'Writing'}</span><span>${modeName}</span></div>
+    <div class="qgrid">
+      <div>${left}</div>
+      <div>${right}
+        <div id="fb" aria-live="polite"></div>
+        ${q.kind === 'trace' ? '<div id="console"></div>' : ''}
+        <div class="nav">
+          <button id="prevBtn" ${S.i === 0 ? 'disabled' : ''}>Back</button>
+          <button id="homeBtn">Menu</button>
+          <button class="main" id="nextBtn">${S.i === QUESTIONS.length - 1 ? 'See results' : 'Next'}</button>
+        </div>
+      </div>
+    </div>
+  </section>`;
+  wireQuestion(q, a);
+  // Keep the last Java output visible after the screen refreshes.
+  if (a.lastConsole && $('console')) { $('console').className = 'console'; $('console').innerHTML = a.lastConsole; }
+  if (a.done || a.tries > 0) showFeedback(q, a, a.lastOutput);
+}
+
+function wireQuestion(q, a) {
+  $('prevBtn').onclick = () => { S.i--; save(); showQuestion(); };
+  $('nextBtn').onclick = () => { if (S.i === QUESTIONS.length - 1) showResults(); else { S.i++; save(); showQuestion(); } };
+  $('homeBtn').onclick = () => { save(); showStart(); };
+
+  if (q.kind === 'trace') {
+    const box = $('answer');
+    box.oninput = () => { a.text = box.value; save(); };
+    $('submitBtn').onclick = () => {
+      if (!box.value.trim()) { $('fb').innerHTML = '<div class="fb info">Type the output first. Put each printed line on its own line.</div>'; return; }
+      grade(q, a, same(box.value, q.expected), box.value);
+    };
+    if ($('runBtn')) $('runBtn').onclick = () => runInto(q.code, $('console'), true);
+  } else {
+    const ed = $('editor');
+    setupEditor(ed, () => { a.code = ed.value; save(); });
+    $('runBtn').onclick = () => runInto(ed.value, $('console'), false);
+    if ($('resetBtn')) $('resetBtn').onclick = () => {
+      const b = $('resetBtn');
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to reset'; return; }
+      ed.value = q.starter; a.code = q.starter; save(); showQuestion();
+    };
+    $('submitBtn').onclick = async () => {
+      const btn = $('submitBtn');
+      btn.disabled = true;
+      const res = await runInto(ed.value, $('console'), false);
+      btn.disabled = false;
+      if (!res) return;                                  // Java not available
+      if (res.stage === 'compile') {
+        $('fb').innerHTML = '<div class="fb bad"><h3>✗ It doesn\'t compile yet</h3>Read the compiler message above, fix that line, and try again. This didn\'t use up your try.</div>';
+        return;
+      }
+      const usesFor = /\bfor\s*\(/.test(ed.value);
+      const ok = res.status === 'OK' && same(res.output, q.expected) && usesFor;
+      a.noFor = !usesFor && res.status === 'OK' && same(res.output, q.expected);
+      grade(q, a, ok, res.output);
+    };
+  }
+  if ($('revealBtn')) $('revealBtn').onclick = () => {
+    a.done = true; a.correct = false; a.revealed = true;
+    save(); showQuestion();
+  };
+}
+
+// Records an answer and shows feedback.
+function grade(q, a, ok, given) {
+  a.tries++;
+  a.lastOutput = given;
+  if (ok) { a.correct = true; a.done = true; if (a.tries === 1) a.firstTry = true; }
+  else if (S.mode === 'check') { a.done = true; }
+  save();
+  showQuestion();
+}
+
+function diffHTML(expected, given, givenLabel) {
+  const e = clean(expected), g = clean(given);
+  const n = Math.max(e.length, g.length);
+  const col = (lines, other) => Array.from({ length: n }, (_, k) => {
+    const l = lines[k];
+    if (l === undefined) return '<p class="x"> </p>';
+    return `<p class="${l !== other[k] ? 'x' : ''}">${esc(l) || ' '}</p>`;
+  }).join('');
+  return `<div class="diff"><div><h4>Expected</h4>${col(e, g)}</div><div><h4>${givenLabel}</h4>${col(g, e)}</div></div>`;
+}
+
+function showFeedback(q, a, given) {
+  const fb = $('fb');
+  if (!fb) return;
+  const label = q.kind === 'trace' ? 'Your answer' : 'Your output';
+  if (a.revealed) {
+    fb.innerHTML = q.kind === 'trace'
+      ? `<div class="fb info"><h3>Answer</h3>${diffHTML(q.expected, a.text || '', 'Your answer')}</div>`
+      : `<div class="fb info"><h3>A model answer</h3><pre class="code">${highlight(q.ref, true)}</pre></div>`;
+    return;
+  }
+  if (a.correct) {
+    fb.innerHTML = `<div class="fb good"><h3>✓ Correct${a.tries > 1 ? ` (on try ${a.tries})` : ''}</h3>${q.kind === 'trace' ? 'Press "Run the real code" to watch Java print it.' : 'Your loop prints exactly what was asked.'}</div>`;
+    return;
+  }
+  if (S.mode === 'check' && a.done) {
+    fb.innerHTML = `<div class="fb bad"><h3>✗ Not quite</h3>${a.noFor ? 'The output matches, but this question asks you to use a for loop.' : 'Lines that differ are highlighted.'}${diffHTML(q.expected, given || '', label)}<p style="margin:10px 0 0"><b>Locked:</b> Check-in gives one try per question. Click <b>Next</b> to keep going.</p></div>`;
+    return;
+  }
+  // Practice mode, wrong answer: show the hint and let them try again.
+  fb.innerHTML = `<div class="fb bad"><h3>✗ Not yet. Try again</h3>
+    ${a.noFor ? '<p>The output matches, but this question asks you to use a for loop.</p>' : ''}
+    <p><b>Hint:</b> ${esc(q.hint)}</p>
+    ${q.kind === 'trace' ? '<p class="small" style="color:inherit">Fix your answer above, then check again.</p>' : diffHTML(q.expected, given || '', label)}</div>`;
+}
+
+// Compiles and runs code, showing the result in a console box. Returns the result, or null if Java is unavailable.
+async function runInto(code, box, isTrace) {
+  box.className = 'console';
+  if (Java.state === 'fail') { box.innerHTML = `<span class="err">${esc(JAVA_DOWN)}</span>`; return null; }
+  box.innerHTML = Java.state === 'loading'
+    ? '<span class="note">Waiting for Java to finish loading…</span>'
+    : '<span class="note">Compiling and running…</span>';
+  const ok = await Java.ready;
+  if (!ok) { box.innerHTML = `<span class="err">${esc(JAVA_DOWN)}</span>`; return null; }
+  box.innerHTML = '<span class="note">Compiling and running…</span>';
+  try {
+    const res = await runJava(code);
+    box.innerHTML = (isTrace ? '<span class="note">Real Java output:</span>\n' : '') + consoleHTML(res);
+    const a = S && S.ans[QUESTIONS[S.i].id];
+    if (a) { a.lastConsole = box.innerHTML; save(); }
+    return res;
+  } catch (e) {
+    console.error(e);
+    box.innerHTML = `<span class="err">Something went wrong running Java: ${esc(e.message || e)}</span>`;
+    return null;
+  }
+}
+
+// Makes the code box behave a bit like an IDE: Tab indents, Enter keeps indentation.
+function setupEditor(ed, onChange) {
+  let escaped = false;
+  ed.addEventListener('input', onChange);
+  ed.addEventListener('keydown', e => {
+    if (ed.readOnly) return;
+    if (e.key === 'Escape') { escaped = true; return; }
+    if (e.key === 'Tab' && !escaped && !e.shiftKey) {
+      e.preventDefault();
+      insert(ed, '    ');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const before = ed.value.slice(0, ed.selectionStart);
+      const line = before.slice(before.lastIndexOf('\n') + 1);
+      const indent = line.match(/^\s*/)[0];
+      if (/\{\s*$/.test(line)) {
+        // After a "{", indent the next line. If braces don't balance yet, add the closing "}" too.
+        const opens = (ed.value.match(/\{/g) || []).length, closes = (ed.value.match(/\}/g) || []).length;
+        if (opens > closes) {
+          insert(ed, '\n' + indent + '    \n' + indent + '}');
+          ed.selectionStart = ed.selectionEnd = ed.selectionStart - indent.length - 2;
+        } else insert(ed, '\n' + indent + '    ');
+      } else insert(ed, '\n' + indent);
+    }
+    if (e.key !== 'Tab') escaped = false;
+  });
+}
+function insert(ed, text) {
+  const s = ed.selectionStart, end = ed.selectionEnd;
+  ed.setRangeText(text, s, end, 'end');
+  ed.dispatchEvent(new Event('input'));
+}
+
+function showResults() {
+  save();
+  const right = QUESTIONS.filter(q => S.ans[q.id].correct).length;
+  const firstTry = QUESTIONS.filter(q => S.ans[q.id].firstTry).length;
+  const unanswered = QUESTIONS.filter(q => !S.ans[q.id].done && S.ans[q.id].tries === 0).length;
+  const missed = QUESTIONS.map((q, k) => ({ q, k })).filter(x => !S.ans[x.q.id].correct);
+  app.innerHTML = `
+  <section class="wrap score">
+    <div class="big">
+      <div class="num">${right}/${QUESTIONS.length}</div>
+      <p style="margin-top:10px;font-weight:600">${S.mode === 'check' ? 'Check-in score' : 'Practice score'}</p>
+      ${S.mode === 'practice' ? `<p>${firstTry} right on the first try.</p>` : ''}
+      ${unanswered ? `<p>${unanswered} not answered.</p>` : ''}
+      <p class="small" style="color:#24302a">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    </div>
+    <div>
+      <h2>By topic</h2>
+      <div class="bars">${TOPICS.map(t => {
+        const qs = QUESTIONS.filter(q => q.topic === t);
+        const r = qs.filter(q => S.ans[q.id].correct).length;
+        return `<div class="b"><span>${t}</span><div class="track"><div class="fill" style="width:${(100 * r / qs.length).toFixed(0)}%"></div></div><b>${r}/${qs.length}</b></div>`;
+      }).join('')}</div>
+      ${missed.length ? `<div class="missed"><h2>To review</h2><ul>${missed.map(x => `<li><a href="#" data-k="${x.k}">Question ${x.k + 1}</a>: ${esc(x.q.topic)}, ${x.q.kind === 'trace' ? 'tracing' : 'writing'}</li>`).join('')}</ul></div>` : '<p style="margin-top:20px"><b>Every question correct. Nice work.</b></p>'}
+      <div class="row" style="margin-top:22px">
+        <button class="main" id="againBtn">Start over</button>
+        <button id="backBtn">Back to questions</button>
+      </div>
+      <p class="small" style="margin-top:10px">Take a screenshot of this screen if your teacher asks for it.</p>
+    </div>
+  </section>`;
+  app.querySelectorAll('[data-k]').forEach(link => link.onclick = e => { e.preventDefault(); S.i = +link.dataset.k; save(); showQuestion(); });
+  $('againBtn').onclick = () => { clearSaved(); S = null; showStart(); };
+  $('backBtn').onclick = () => showQuestion();
+}
+
+/* ---------- start ---------- */
+showStart();
+startJava();
+}
+</script>
+</body>
+</html>
